@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Clearance">
+  <title>Clearance</title>
+  <!-- A doorway, measured across its opening. -->
+  <g transform="translate(0 -24)" fill="none" stroke="currentColor" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M280 812 V 492 A 232 232 0 0 1 744 492 V 812" />
+    <path d="M388 656 H 636" />
+    <path d="M428 610 L 382 656 L 428 702" />
+    <path d="M596 610 L 642 656 L 596 702" />
+  </g>
+</svg>
