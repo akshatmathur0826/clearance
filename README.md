@@ -1,0 +1,101 @@
+# COMP5216-2026-GP-11
+
+A mobile app for finding and recording accessibility information about building
+entrances. A contributor records what an entrance is actually like — measured
+with the phone rather than rated by opinion — and shares it on a map, so the
+next person can judge whether a venue is usable before travelling there.
+
+Entrances are treated separately from venues, because the step is usually at the
+front and the ramp is often down a lane at the back.
+
+## Getting started
+
+```bash
+npm install
+cp .env.example .env   # add your own keys; never commit .env
+npx expo start
+```
+
+Runs in **Expo Go**, on **SDK 57**.
+
+Static config lives in `app.json`; `app.config.ts` merges in the keys that come
+from `.env` so they are never committed. App code reads only the
+`EXPO_PUBLIC_`-prefixed values, through `process.env`.
+
+If Expo Go refuses to open the dev server and asks you to sign in, run
+`npx expo login` and sign in to the same account under Expo Go's Profile tab.
+
+## What is set up
+
+- Expo SDK 57, expo-router (file-based routing), TypeScript strict
+- Light/dark theming with `Space` and `Type` scales
+- `Screen` component for a consistent screen frame
+- ESLint, Prettier, format-on-save, shared editor settings
+- App icon and brand mark
+
+There are no screens beyond the placeholder home, no data layer and no
+navigation structure yet.
+
+## Structure
+
+```
+app/            screens (file-based routing — a file here becomes a route)
+components/     shared UI: Screen, themed text
+constants/      theme.ts — colours, Space, Type
+hooks/          colour scheme + themed colour
+types/          shared types, imported as `@/types`
+assets/brand/   logo.svg, the source the app icons are generated from
+```
+
+## Scripts
+
+|                      |                                              |
+| -------------------- | -------------------------------------------- |
+| `npm start`          | run the app                                  |
+| `npm run typecheck`  | TypeScript, no emit                          |
+| `npm run lint`       | ESLint                                       |
+| `npm run format`     | Prettier over the repo                       |
+| `npm run doctor`     | check the project against Expo's diagnostics |
+| `npm run deps:check` | check dependency versions against the SDK    |
+
+`npm install` also installs the git hooks, so **Prettier runs on every commit**.
+If a commit reformats your file, that is the hook, not a conflict.
+
+## Using the shared pieces
+
+Screens are plain functions in `app/`. The filename is the route.
+
+```tsx
+import { Screen } from '@/components/screen';
+
+export default function Venue() {
+  return (
+    <Screen title="Venue" summary="Entrances are listed separately.">
+      {/* screen content */}
+    </Screen>
+  );
+}
+```
+
+`Screen` handles the safe area, the title and the spacing. Set
+`accessibilityRole` and `accessibilityLabel` on anything interactive.
+
+Use the tokens in `constants/theme.ts` rather than raw values — `primary`,
+`surface`, `muted`, `border`, `danger`, `success`, plus the `Space` and `Type`
+scales. Read colours through `useThemeColor` so a screen works in both light and
+dark. Type sizes are intentionally unscaled, so the system font size setting
+still applies.
+
+Shared types go in `types/index.ts`. It is empty on purpose — see the note in
+the file.
+
+## Conventions
+
+- **Branch per piece of work**, then a pull request: `feature/map-screen`
+- Prettier runs on save and on commit; don't fight it.
+- Never commit `.env`, API keys, `node_modules`, or build output.
+
+## Known constraints
+
+- Anything needing a custom native module — AR, background location — does not
+  run in Expo Go and requires a development build.
