@@ -33,8 +33,10 @@ If Expo Go refuses to open the dev server and asks you to sign in, run
 - ESLint, Prettier, format-on-save, shared editor settings
 - App icon and brand mark
 
-There are no screens beyond the placeholder home, no data layer and no
-navigation structure yet.
+The current demo has login, a nearby venue map, search, saved venues, entrance
+details, measurement screens, and a review screen. It uses local data for now.
+Google Maps, camera measurement, sensors, and backend login still need to be
+connected later.
 
 ## Structure
 

@@ -8,30 +8,30 @@
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+const tintColorLight = '#176B5B';
+const tintColorDark = '#78D8BF';
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
+    text: '#17211E',
+    background: '#F8FAF8',
     tint: tintColorLight,
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: tintColorLight,
     /** Brand colour: filled buttons, links, active states */
-    primary: '#0A7EA4',
+    primary: '#176B5B',
     /** Text and icons drawn on top of `primary` */
     onPrimary: '#FFFFFF',
     /** Cards and grouped rows, to lift them off `background` */
-    surface: '#F2F5F6',
+    surface: '#FFFFFF',
     /** Secondary text: captions, timestamps, helper copy */
-    muted: '#687076',
+    muted: '#61706B',
     /** UI feedback only — errors, destructive actions */
     danger: '#A63D2E',
     /** UI feedback only — saved, confirmed */
-    success: '#2F6B44',
-    border: '#D8DCDA',
+    success: '#237653',
+    border: '#DCE5E1',
   },
   dark: {
     text: '#ECEDEE',
@@ -41,11 +41,11 @@ export const Colors = {
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
     /** Brand colour: filled buttons, links, active states */
-    primary: '#4CB8DA',
+    primary: '#78D8BF',
     /** Text and icons drawn on top of `primary` */
     onPrimary: '#0B1215',
     /** Cards and grouped rows, to lift them off `background` */
-    surface: '#1E2224',
+    surface: '#202825',
     /** Secondary text: captions, timestamps, helper copy */
     muted: '#9BA1A6',
     /** UI feedback only — errors, destructive actions */

@@ -1,0 +1,179 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ThemedText } from '@/components/themed-text';
+import { TopBar } from '@/components/top-bar';
+import { AppButton, Card, Pill } from '@/components/ui';
+import { getVenue } from '@/constants/demo-data';
+import { Space } from '@/constants/theme';
+import { useThemeColor } from '@/hooks/use-theme-color';
+
+export default function VenueDetails() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const venue = getVenue(id);
+  const [saved, setSaved] = useState(false);
+  const primary = useThemeColor({}, 'primary');
+  const border = useThemeColor({}, 'border');
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.body}>
+        <TopBar
+          title="Venue details"
+          action={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={saved ? 'Remove from saved' : 'Save venue'}
+              onPress={() => setSaved((value) => !value)}>
+              <Ionicons name={saved ? 'heart' : 'heart-outline'} size={25} color={primary} />
+            </Pressable>
+          }
+        />
+        <View style={styles.hero}>
+          <View style={[styles.venueIcon, { backgroundColor: primary + '15' }]}>
+            <Ionicons name="restaurant-outline" size={30} color={primary} />
+          </View>
+          <View style={styles.heroCopy}>
+            <ThemedText type="title">{venue.name}</ThemedText>
+            <ThemedText tone="muted">
+              {venue.category} · {venue.distance}
+            </ThemedText>
+            <ThemedText tone="muted">{venue.address}</ThemedText>
+          </View>
+        </View>
+        <View style={styles.notice}>
+          <Ionicons name="information-circle-outline" size={20} color={primary} />
+          <ThemedText style={styles.noticeText}>
+            Measurements describe each entrance separately so you can choose the route that suits
+            you.
+          </ThemedText>
+        </View>
+        <View style={styles.sectionHeading}>
+          <View>
+            <ThemedText type="heading">Entrances</ThemedText>
+            <ThemedText tone="muted" style={styles.small}>
+              {venue.entrances.length} recorded at this venue
+            </ThemedText>
+          </View>
+          {venue.verified ? (
+            <Pill label="Community verified" icon="checkmark-circle" tone="success" />
+          ) : null}
+        </View>
+        {venue.entrances.map((entrance) => (
+          <Card key={entrance.id}>
+            <View style={styles.cardTop}>
+              <View style={styles.cardTitle}>
+                <View style={[styles.smallIcon, { backgroundColor: primary + '15' }]}>
+                  <Ionicons name="enter-outline" size={20} color={primary} />
+                </View>
+                <View>
+                  <ThemedText type="heading">{entrance.name}</ThemedText>
+                  <ThemedText tone="muted" style={styles.small}>
+                    {entrance.location}
+                  </ThemedText>
+                </View>
+              </View>
+              <Pill
+                label={`${entrance.confirmations} confirmed`}
+                icon="people-outline"
+                tone="success"
+              />
+            </View>
+            <View style={styles.measurements}>
+              {entrance.doorwayWidthCm ? (
+                <View style={styles.measurement}>
+                  <Ionicons name="resize-outline" size={20} color={primary} />
+                  <View>
+                    <ThemedText tone="muted" style={styles.small}>
+                      Doorway width
+                    </ThemedText>
+                    <ThemedText style={styles.value}>{entrance.doorwayWidthCm} cm</ThemedText>
+                  </View>
+                </View>
+              ) : null}
+              {entrance.rampRatio ? (
+                <View style={styles.measurement}>
+                  <Ionicons name="trending-up-outline" size={20} color={primary} />
+                  <View>
+                    <ThemedText tone="muted" style={styles.small}>
+                      Ramp gradient
+                    </ThemedText>
+                    <ThemedText style={styles.value}>{entrance.rampRatio}</ThemedText>
+                  </View>
+                </View>
+              ) : null}
+              {entrance.stepHeightCm !== undefined ? (
+                <View style={styles.measurement}>
+                  <Ionicons name="swap-vertical-outline" size={20} color={primary} />
+                  <View>
+                    <ThemedText tone="muted" style={styles.small}>
+                      Step height
+                    </ThemedText>
+                    <ThemedText style={styles.value}>{entrance.stepHeightCm} cm</ThemedText>
+                  </View>
+                </View>
+              ) : null}
+            </View>
+          </Card>
+        ))}
+        <View style={[styles.footer, { borderTopColor: border }]}>
+          <AppButton
+            label="Add entrance or measurement"
+            icon="add-circle-outline"
+            onPress={() => router.push({ pathname: '/measure', params: { venue: venue.name } })}
+          />
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  body: { flex: 1, paddingHorizontal: Space.lg, gap: Space.md },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
+  venueIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroCopy: { flex: 1, gap: 3 },
+  notice: {
+    flexDirection: 'row',
+    gap: Space.sm,
+    backgroundColor: '#E6F2EE',
+    padding: 12,
+    borderRadius: 12,
+  },
+  noticeText: { flex: 1, fontSize: 13, color: '#22483E' },
+  sectionHeading: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    gap: Space.sm,
+  },
+  small: { fontSize: 12 },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: Space.sm,
+  },
+  cardTitle: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, flex: 1 },
+  smallIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  measurements: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.lg, marginTop: Space.xs },
+  measurement: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minWidth: '40%' },
+  value: { fontSize: 17, fontWeight: '800' },
+  footer: { marginTop: 'auto', borderTopWidth: 1, paddingVertical: Space.md },
+});
