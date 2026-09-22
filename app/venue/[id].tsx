@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { TopBar } from '@/components/top-bar';
 import { AppButton, Card, Pill } from '@/components/ui';
 import { getVenue } from '@/constants/demo-data';
+import { categoryIcon } from '@/constants/venues';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
@@ -34,7 +35,7 @@ export default function VenueDetails() {
         />
         <View style={styles.hero}>
           <View style={[styles.venueIcon, { backgroundColor: primary + '15' }]}>
-            <Ionicons name="restaurant-outline" size={30} color={primary} />
+            <Ionicons name={categoryIcon(venue.category)} size={30} color={primary} />
           </View>
           <View style={styles.heroCopy}>
             <ThemedText type="title">{venue.name}</ThemedText>
@@ -55,13 +56,24 @@ export default function VenueDetails() {
           <View>
             <ThemedText type="heading">Entrances</ThemedText>
             <ThemedText tone="muted" style={styles.small}>
-              {venue.entrances.length} recorded at this venue
+              {venue.entrances.length
+                ? `${venue.entrances.length} recorded at this venue`
+                : 'Nothing recorded at this venue yet'}
             </ThemedText>
           </View>
           {venue.verified ? (
             <Pill label="Community verified" icon="checkmark-circle" tone="success" />
           ) : null}
         </View>
+        {!venue.entrances.length ? (
+          <Card style={styles.emptyCard}>
+            <Ionicons name="clipboard-outline" size={26} color={primary} />
+            <ThemedText tone="muted" style={styles.emptyText}>
+              No entrance has been measured here. Adding one helps the next person decide whether
+              the trip is worth making.
+            </ThemedText>
+          </Card>
+        ) : null}
         {venue.entrances.map((entrance) => (
           <Card key={entrance.id}>
             <View style={styles.cardTop}>
@@ -175,5 +187,7 @@ const styles = StyleSheet.create({
   measurements: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.lg, marginTop: Space.xs },
   measurement: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minWidth: '40%' },
   value: { fontSize: 17, fontWeight: '800' },
+  emptyCard: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
+  emptyText: { flex: 1, fontSize: 14 },
   footer: { marginTop: 'auto', borderTopWidth: 1, paddingVertical: Space.md },
 });

@@ -12,15 +12,13 @@ front and the ramp is often down a lane at the back.
 
 ```bash
 npm install
-cp .env.example .env   # add your own keys; never commit .env
 npx expo start
 ```
 
-Runs in **Expo Go**, on **SDK 57**.
+Runs in **Expo Go**, on **SDK 57**. No API keys are needed to run it.
 
-Static config lives in `app.json`; `app.config.ts` merges in the keys that come
-from `.env` so they are never committed. App code reads only the
-`EXPO_PUBLIC_`-prefixed values, through `process.env`.
+Config lives in `app.json`. Copy `.env.example` to `.env` if you ever need a
+key — never commit it.
 
 If Expo Go refuses to open the dev server and asks you to sign in, run
 `npx expo login` and sign in to the same account under Expo Go's Profile tab.
@@ -32,19 +30,41 @@ If Expo Go refuses to open the dev server and asks you to sign in, run
 - `Screen` component for a consistent screen frame
 - ESLint, Prettier, format-on-save, shared editor settings
 - App icon and brand mark
+- A map on the Explore tab, with the device's location
+- Place search over OpenStreetMap, with measured venues listed first
 
 The current demo has login, a nearby venue map, search, saved venues, entrance
 details, measurement screens, and a review screen. It uses local data for now.
-Google Maps, camera measurement, sensors, and backend login still need to be
-connected later.
+Camera measurement, sensors, and backend login still need to be connected
+later.
+
+## Maps and search
+
+The map on the Explore tab is `react-native-maps`: Google Maps on Android,
+Apple Maps on iOS. Both work in Expo Go with no key of your own.
+
+Search runs on OpenStreetMap, through Photon (`lib/osm-search.ts`) — also no
+key. Results are © OpenStreetMap contributors under the ODbL, so keep the
+credit on screen and in the report. `lib/places.ts` is an unused Google Places
+client, kept only so the report can compare the two.
+
+The screen asks for location on first open and shows the blue dot if you
+allow it. Declining is fine — the map opens on Newtown either way. On the iOS
+simulator, set a position under _Features → Location_ or there is no fix to
+show.
+
+Nothing here needs an API key. One thing to know if the group ever leaves Expo
+Go: a native Android build needs its own Google Maps key wired into `app.json`,
+or the map renders as a blank grey box. Expo Go supplies one for us.
 
 ## Structure
 
 ```
 app/            screens (file-based routing — a file here becomes a route)
-components/     shared UI: Screen, themed text
-constants/      theme.ts — colours, Space, Type
-hooks/          colour scheme + themed colour
+components/     shared UI: Screen, themed text, venue map
+constants/      theme.ts — colours, Space, Type; map.ts — region and zoom
+hooks/          colour scheme, themed colour, user location, place search
+lib/            osm-search.ts — place search; places.ts — unused Google client
 types/          shared types, imported as `@/types`
 assets/brand/   logo.svg, the source the app icons are generated from
 ```
@@ -101,3 +121,6 @@ the file.
 
 - Anything needing a custom native module — AR, background location — does not
   run in Expo Go and requires a development build.
+- Google Maps on iOS is one of those: Expo Go shows Apple Maps there instead.
+- `react-native-maps` is native-only, so the web build shows a venue list in
+  place of the map.

@@ -40,7 +40,13 @@
       "expo-font",
       "expo-image",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Clearance uses your location to show venues and measured entrances near you."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,7 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -9,6 +16,9 @@ import { Card, Pill } from '@/components/ui';
 import { VENUES } from '@/constants/demo-data';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { usePlaceSearch } from '@/hooks/use-place-search';
+import { useUserLocation } from '@/hooks/use-user-location';
+import { DEFAULT_REGION } from '@/constants/map';
 
 export default function Search() {
   const [query, setQuery] = useState('');
@@ -17,7 +27,12 @@ export default function Search() {
   const surface = useThemeColor({}, 'surface');
   const muted = useThemeColor({}, 'muted');
   const primary = useThemeColor({}, 'primary');
-  const results = useMemo(
+
+  const { coordinate } = useUserLocation();
+  const near = coordinate ?? DEFAULT_REGION;
+
+  // Venues we hold measurements for.
+  const measured = useMemo(
     () =>
       VENUES.filter((venue) =>
         `${venue.name} ${venue.address} ${venue.category}`
@@ -26,6 +41,13 @@ export default function Search() {
       ),
     [query],
   );
+
+  // Everything else Google knows about, minus anything already measured.
+  const { results, loading, error } = usePlaceSearch(query, near);
+  const measuredNames = new Set(VENUES.map((venue) => venue.name.toLowerCase()));
+  const discovered = results.filter((place) => !measuredNames.has(place.name.toLowerCase()));
+
+  const searching = query.trim().length > 0;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -48,51 +70,106 @@ export default function Search() {
               onChangeText={setQuery}
               style={[styles.input, { color: text }]}
             />
-            {query ? (
-              <Pressable onPress={() => setQuery('')}>
+            {loading ? <ActivityIndicator size="small" color={muted} /> : null}
+            {query && !loading ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                onPress={() => setQuery('')}>
                 <Ionicons name="close-circle" size={20} color={muted} />
               </Pressable>
             ) : null}
           </View>
         </View>
-        <ThemedText type="heading">
-          {query ? `${results.length} result${results.length === 1 ? '' : 's'}` : 'Nearby venues'}
-        </ThemedText>
-        {results.map((venue) => (
-          <Pressable
-            key={venue.id}
-            onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.id } })}>
-            <Card style={styles.result}>
-              <View style={[styles.resultIcon, { backgroundColor: primary + '15' }]}>
-                <Ionicons name="location-outline" size={22} color={primary} />
-              </View>
-              <View style={styles.resultCopy}>
-                <ThemedText type="heading">{venue.name}</ThemedText>
-                <ThemedText tone="muted">
-                  {venue.distance} · {venue.category}
-                </ThemedText>
-                <View style={styles.tags}>
-                  <Pill
-                    label={`${venue.entrances.length} entrance${venue.entrances.length > 1 ? 's' : ''}`}
-                  />
-                  {venue.verified ? (
-                    <Pill label="Verified" icon="checkmark-circle" tone="success" />
-                  ) : (
-                    <Pill label="Needs details" tone="muted" />
-                  )}
+
+        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+          <ThemedText type="heading">
+            {searching ? `${measured.length} measured` : 'Nearby venues'}
+          </ThemedText>
+
+          {measured.map((venue) => (
+            <Pressable
+              key={venue.id}
+              onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.id } })}>
+              <Card style={styles.result}>
+                <View style={[styles.resultIcon, { backgroundColor: primary + '15' }]}>
+                  <Ionicons name="location-outline" size={22} color={primary} />
                 </View>
+                <View style={styles.resultCopy}>
+                  <ThemedText type="heading">{venue.name}</ThemedText>
+                  <ThemedText tone="muted">
+                    {venue.distance} · {venue.category}
+                  </ThemedText>
+                  <View style={styles.tags}>
+                    <Pill
+                      label={`${venue.entrances.length} entrance${venue.entrances.length > 1 ? 's' : ''}`}
+                    />
+                    {venue.verified ? (
+                      <Pill label="Verified" icon="checkmark-circle" tone="success" />
+                    ) : (
+                      <Pill label="Needs details" tone="muted" />
+                    )}
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={22} color={primary} />
+              </Card>
+            </Pressable>
+          ))}
+
+          {searching && !measured.length ? (
+            <ThemedText tone="muted">Nothing measured here yet.</ThemedText>
+          ) : null}
+
+          {searching ? (
+            <>
+              <View style={styles.sectionHeading}>
+                <ThemedText type="heading">Not measured yet</ThemedText>
+                <ThemedText tone="muted" style={styles.attribution}>
+                  © OpenStreetMap
+                </ThemedText>
               </View>
-              <Ionicons name="chevron-forward" size={22} color={primary} />
-            </Card>
-          </Pressable>
-        ))}
-        {!results.length ? (
-          <View style={styles.empty}>
-            <Ionicons name="search-outline" size={42} color={muted} />
-            <ThemedText type="heading">No venues found</ThemedText>
-            <ThemedText tone="muted">Try a venue name, category, or suburb.</ThemedText>
-          </View>
-        ) : null}
+
+              {error ? (
+                <ThemedText tone="danger" style={styles.small}>
+                  {error}
+                </ThemedText>
+              ) : null}
+
+              {discovered.map((place) => (
+                <Pressable
+                  key={place.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add the first measurement for ${place.name}`}
+                  onPress={() =>
+                    router.push({ pathname: '/measure', params: { venue: place.name } })
+                  }>
+                  <Card style={styles.result}>
+                    <View style={[styles.resultIcon, { backgroundColor: muted + '15' }]}>
+                      <Ionicons name="add-circle-outline" size={22} color={muted} />
+                    </View>
+                    <View style={styles.resultCopy}>
+                      <ThemedText type="heading">{place.name}</ThemedText>
+                      <ThemedText tone="muted" numberOfLines={1}>
+                        {place.category ? `${place.category} · ` : ''}
+                        {place.address}
+                      </ThemedText>
+                      <View style={styles.tags}>
+                        <Pill label="No measurements" tone="muted" />
+                      </View>
+                    </View>
+                    <Ionicons name="chevron-forward" size={22} color={muted} />
+                  </Card>
+                </Pressable>
+              ))}
+
+              {!loading && !error && !discovered.length ? (
+                <ThemedText tone="muted" style={styles.small}>
+                  No other places found near here.
+                </ThemedText>
+              ) : null}
+            </>
+          ) : null}
+        </ScrollView>
       </View>
     </SafeAreaView>
   );
@@ -113,6 +190,15 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   input: { flex: 1, fontSize: 16 },
+  list: { gap: Space.md, paddingBottom: Space.xl },
+  sectionHeading: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+    marginTop: Space.sm,
+  },
+  attribution: { fontSize: 12 },
   result: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   resultIcon: {
     width: 44,
@@ -123,5 +209,6 @@ const styles = StyleSheet.create({
   },
   resultCopy: { flex: 1, gap: 3 },
   tags: { flexDirection: 'row', gap: 6, marginTop: 3, flexWrap: 'wrap' },
+  small: { fontSize: 13 },
   empty: { alignItems: 'center', gap: Space.sm, paddingVertical: 70 },
 });

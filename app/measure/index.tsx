@@ -43,7 +43,7 @@ function MeasurementOption({
 }
 
 export default function ChooseMeasurement() {
-  const { venue = 'King Street Thai' } = useLocalSearchParams<{ venue?: string }>();
+  const { venue = 'this venue' } = useLocalSearchParams<{ venue?: string }>();
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
