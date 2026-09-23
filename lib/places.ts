@@ -8,6 +8,10 @@
  * Google only reports accessibility as yes/no flags (`wheelchairAccessible*`).
  * We surface them so a contributor can see what is already claimed, but they
  * are not a substitute for a measurement — that gap is the point of this app.
+ *
+ * Nothing imports this yet: search runs through `lib/osm-search.ts`, which
+ * needs no key. Kept so the two can be compared in the report. Set
+ * EXPO_PUBLIC_GOOGLE_PLACES_API_KEY to switch to it.
  */
 
 import type { Coordinate, PlaceResult } from '@/types';
