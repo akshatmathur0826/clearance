@@ -1,91 +1,134 @@
-# COMP5216-2026-GP-11
+# ♿ COMP5216-2026-GP-11 — Clearance
 
-A mobile app for finding and recording accessibility information about building
-entrances. A contributor records what an entrance is actually like — measured
-with the phone rather than rated by opinion — and shares it on a map, so the
-next person can judge whether a venue is usable before travelling there.
+![Expo SDK 57](https://img.shields.io/badge/Expo-SDK%2057-000020?logo=expo)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Status](https://img.shields.io/badge/status-v1.0%20mid--progress-orange)
 
-Entrances are treated separately from venues, because the step is usually at the
-front and the ramp is often down a lane at the back.
+**Measure it, don't rate it.**
+A mobile app that lets anyone record what a building entrance is *actually* like — ramp gradient and doorway width, measured with the phone — and share it on a map. Mobility aid users can then decide whether a venue is usable **before** they travel.
 
-## Getting started
+> **Why entrances, not venues?** The step is usually at the front and the ramp is often down a lane at the back. Each entrance gets its own record.
+
+**UN SDG alignment:** 10 — Reduced Inequalities · 11 — Sustainable Cities and Communities
+
+---
+
+## 📱 Mobile technologies
+
+| Technology | Used for |
+| --- | --- |
+| 📍 **Geolocation** | Centres the map on the user and finds nearby venues |
+| 🧭 **Motion sensors** (accelerometer) | Measures ramp gradient with the phone resting on the slope |
+| 📷 **Camera** | Measures doorway width from left edge to right edge |
+| 🌐 **Mobile data** | Place search over OpenStreetMap, shared venue data |
+
+---
+
+## ✨ Features and current status
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Login screen | 🟡 UI only | No backend authentication yet |
+| Nearby venue map + user location | ✅ Working | Blue dot if location allowed; opens on Newtown otherwise |
+| Place search | ✅ Working | OpenStreetMap via Photon, measured venues listed first |
+| Saved venues | ✅ Working | Local data |
+| Venue and entrance details | ✅ Working | Local data |
+| Ramp gradient measurement | 🟡 UI only | Sensor not yet connected |
+| Doorway width measurement | 🟡 UI only | Camera not yet connected |
+| Review and save a measurement | ✅ Working | Saves to local data |
+
+✅ working · 🟡 partially working · ⬜ not started
+
+---
+
+## 🚀 Getting started
 
 ```bash
 npm install
 npx expo start
 ```
 
-Runs in **Expo Go**, on **SDK 57**. No API keys are needed to run it.
+Then scan the QR code with **Expo Go** (SDK 57).
 
-Config lives in `app.json`. Copy `.env.example` to `.env` if you ever need a
-key — never commit it.
+- **No API keys needed.** Config lives in `app.json`. If you ever need a key, copy `.env.example` to `.env` — never commit it.
+- **Expo Go asks you to sign in?** Run `npx expo login` and sign in to the same account under Expo Go's *Profile* tab.
+- **iOS simulator has no location?** Set one under *Features → Location*.
 
-If Expo Go refuses to open the dev server and asks you to sign in, run
-`npx expo login` and sign in to the same account under Expo Go's Profile tab.
+---
 
-## What is set up
+## 🗺️ Maps and search
 
-- Expo SDK 57, expo-router (file-based routing), TypeScript strict
-- Light/dark theming with `Space` and `Type` scales
-- `Screen` component for a consistent screen frame
-- ESLint, Prettier, format-on-save, shared editor settings
-- App icon and brand mark
-- A map on the Explore tab, with the device's location
-- Place search over OpenStreetMap, with measured venues listed first
+| | |
+| --- | --- |
+| **Map** | `react-native-maps` — Google Maps on Android, Apple Maps on iOS. Both work in Expo Go without a key. |
+| **Search** | OpenStreetMap through Photon (`lib/osm-search.ts`). No key. |
+| **Attribution** | Results are © OpenStreetMap contributors (ODbL). Keep the credit on screen and in the report. |
+| **`lib/places.ts`** | Unused Google Places client, kept only for comparison in the report. |
 
-The current demo has login, a nearby venue map, search, saved venues, entrance
-details, measurement screens, and a review screen. It uses local data for now.
-Camera measurement, sensors, and backend login still need to be connected
-later.
+> ⚠️ Leaving Expo Go for a native Android build requires a Google Maps key in `app.json`, otherwise the map renders as a blank grey box.
 
-## Maps and search
+---
 
-The map on the Explore tab is `react-native-maps`: Google Maps on Android,
-Apple Maps on iOS. Both work in Expo Go with no key of your own.
+## 📋 TODO (Phase 3)
 
-Search runs on OpenStreetMap, through Photon (`lib/osm-search.ts`) — also no
-key. Results are © OpenStreetMap contributors under the ODbL, so keep the
-credit on screen and in the report. `lib/places.ts` is an unused Google Places
-client, kept only so the report can compare the two.
+**Connect the core hardware**
+- [ ] Wire the accelerometer into the ramp gradient screen
+- [ ] Wire the camera into the doorway width screen
+- [ ] Replace local data with a shared backend, and add real login
 
-The screen asks for location on first open and shows the blue dot if you
-allow it. Declining is fine — the map opens on Newtown either way. On the iOS
-simulator, set a position under _Features → Location_ or there is no fix to
-show.
+**Changes from our Think Aloud study**
+- [ ] List each entrance separately, with a description of where it is
+- [ ] Show a warning when a ramp is steeper than 1:14
+- [ ] Add a lift section (availability and internal dimensions)
+- [ ] Let users enter their chair width and label doorways as *fits* / *too narrow*
+- [ ] Attach an optional photo to each measurement
+- [ ] Declutter the measurement screen (remove the favourites control)
 
-Nothing here needs an API key. One thing to know if the group ever leaves Expo
-Go: a native Android build needs its own Google Maps key wired into `app.json`,
-or the map renders as a blank grey box. Expo Go supplies one for us.
+---
 
-## Structure
+## 🧱 Current challenges
+
+- **Expo Go limits.** Anything needing a custom native module (AR, background location) needs a development build, not Expo Go.
+- **Google Maps on iOS** is one of those, so iOS shows Apple Maps instead.
+- **Web build.** `react-native-maps` is native-only, so the web version shows a venue list instead of the map.
+- **Measurement accuracy.** Camera-based width estimation needs a reliable reference scale. We are still deciding between AR-based distance and a calibration step.
+
+---
+
+## 🗂️ Project structure
 
 ```
-app/            screens (file-based routing — a file here becomes a route)
+app/            screens (file-based routing: a file here becomes a route)
 components/     shared UI: Screen, themed text, venue map
-constants/      theme.ts — colours, Space, Type; map.ts — region and zoom
+constants/      theme.ts (colours, Space, Type) · map.ts (region, zoom)
 hooks/          colour scheme, themed colour, user location, place search
-lib/            osm-search.ts — place search; places.ts — unused Google client
+lib/            osm-search.ts (place search) · places.ts (unused Google client)
 types/          shared types, imported as `@/types`
-assets/brand/   logo.svg, the source the app icons are generated from
+assets/brand/   logo.svg, the source for the app icons
 ```
 
-## Scripts
+**Built with:** Expo SDK 57 · expo-router · TypeScript (strict) · light/dark theming · ESLint + Prettier
 
-|                      |                                              |
-| -------------------- | -------------------------------------------- |
-| `npm start`          | run the app                                  |
-| `npm run typecheck`  | TypeScript, no emit                          |
-| `npm run lint`       | ESLint                                       |
-| `npm run format`     | Prettier over the repo                       |
-| `npm run doctor`     | check the project against Expo's diagnostics |
-| `npm run deps:check` | check dependency versions against the SDK    |
+---
 
-`npm install` also installs the git hooks, so **Prettier runs on every commit**.
-If a commit reformats your file, that is the hook, not a conflict.
+## 🛠️ Scripts
 
-## Using the shared pieces
+| Command | What it does |
+| --- | --- |
+| `npm start` | Run the app |
+| `npm run typecheck` | TypeScript check, no emit |
+| `npm run lint` | ESLint |
+| `npm run format` | Prettier over the repo |
+| `npm run doctor` | Check the project against Expo's diagnostics |
+| `npm run deps:check` | Check dependency versions against the SDK |
 
-Screens are plain functions in `app/`. The filename is the route.
+`npm install` also installs git hooks, so **Prettier runs on every commit**. If a commit reformats your file, that's the hook, not a conflict.
+
+---
+
+## 👩‍💻 Contributing
+
+**Screens** are plain functions in `app/`. The filename is the route.
 
 ```tsx
 import { Screen } from '@/components/screen';
@@ -99,28 +142,22 @@ export default function Venue() {
 }
 ```
 
-`Screen` handles the safe area, the title and the spacing. Set
-`accessibilityRole` and `accessibilityLabel` on anything interactive.
+- `Screen` handles the safe area, title and spacing.
+- Set `accessibilityRole` and `accessibilityLabel` on anything interactive. This is an accessibility app, so we hold ourselves to it.
+- Use theme tokens from `constants/theme.ts` (`primary`, `surface`, `muted`, `border`, `danger`, `success`, plus `Space` and `Type`) instead of raw values.
+- Read colours through `useThemeColor` so screens work in light and dark mode.
+- Type sizes are intentionally unscaled, so the system font size setting still applies.
+- Shared types go in `types/index.ts` (empty on purpose; see the note in the file).
 
-Use the tokens in `constants/theme.ts` rather than raw values — `primary`,
-`surface`, `muted`, `border`, `danger`, `success`, plus the `Space` and `Type`
-scales. Read colours through `useThemeColor` so a screen works in both light and
-dark. Type sizes are intentionally unscaled, so the system font size setting
-still applies.
-
-Shared types go in `types/index.ts`. It is empty on purpose — see the note in
-the file.
-
-## Conventions
-
-- **Branch per piece of work**, then a pull request: `feature/map-screen`
-- Prettier runs on save and on commit; don't fight it.
+**Conventions**
+- One branch per piece of work, then a pull request: `feature/map-screen`
+- Prettier runs on save and on commit. Don't fight it.
 - Never commit `.env`, API keys, `node_modules`, or build output.
 
-## Known constraints
+---
 
-- Anything needing a custom native module — AR, background location — does not
-  run in Expo Go and requires a development build.
-- Google Maps on iOS is one of those: Expo Go shows Apple Maps there instead.
-- `react-native-maps` is native-only, so the web build shows a venue list in
-  place of the map.
+## 👥 Team
+
+Aman Abraham · Akshat Mathur · Kshitij Potdar · Hak Soo Kim
+
+*COMP4216/COMP5216 Mobile Computing, University of Sydney, Semester 2 2026*
