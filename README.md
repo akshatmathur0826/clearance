@@ -5,7 +5,7 @@
 ![Status](https://img.shields.io/badge/status-v1.0%20mid--progress-orange)
 
 **Measure it, don't rate it.**
-A mobile app that lets anyone record what a building entrance is *actually* like — ramp gradient and doorway width, measured with the phone — and share it on a map. Mobility aid users can then decide whether a venue is usable **before** they travel.
+A mobile app that lets anyone record what a building entrance is _actually_ like — ramp gradient and doorway width, measured with the phone — and share it on a map. Mobility aid users can then decide whether a venue is usable **before** they travel.
 
 > **Why entrances, not venues?** The step is usually at the front and the ramp is often down a lane at the back. Each entrance gets its own record.
 
@@ -15,27 +15,27 @@ A mobile app that lets anyone record what a building entrance is *actually* like
 
 ## 📱 Mobile technologies
 
-| Technology | Used for |
-| --- | --- |
-| 📍 **Geolocation** | Centres the map on the user and finds nearby venues |
-| 🧭 **Motion sensors** (accelerometer) | Measures ramp gradient with the phone resting on the slope |
-| 📷 **Camera** | Measures doorway width from left edge to right edge |
-| 🌐 **Mobile data** | Place search over OpenStreetMap, shared venue data |
+| Technology                            | Used for                                                       |
+| ------------------------------------- | -------------------------------------------------------------- |
+| 📍 **Geolocation**                    | Centres the map on the user and finds nearby venues            |
+| 🧭 **Motion sensors** (accelerometer) | _Planned_ — ramp gradient, with the phone resting on the slope |
+| 📷 **Camera**                         | _Planned_ — doorway width, from left edge to right edge        |
+| 🌐 **Mobile data**                    | Place search over OpenStreetMap, shared venue data             |
 
 ---
 
 ## ✨ Features and current status
 
-| Feature | Status | Notes |
-| --- | --- | --- |
-| Login screen | 🟡 UI only | No backend authentication yet |
-| Nearby venue map + user location | ✅ Working | Blue dot if location allowed; opens on Newtown otherwise |
-| Place search | ✅ Working | OpenStreetMap via Photon, measured venues listed first |
-| Saved venues | ✅ Working | Local data |
-| Venue and entrance details | ✅ Working | Local data |
-| Ramp gradient measurement | 🟡 UI only | Sensor not yet connected |
-| Doorway width measurement | 🟡 UI only | Camera not yet connected |
-| Review and save a measurement | ✅ Working | Saves to local data |
+| Feature                          | Status     | Notes                                                     |
+| -------------------------------- | ---------- | --------------------------------------------------------- |
+| Login screen                     | 🟡 UI only | No backend authentication yet                             |
+| Nearby venue map + user location | ✅ Working | Blue dot if location allowed; opens on Newtown otherwise  |
+| Place search                     | ✅ Working | OpenStreetMap via Photon, measured venues listed first    |
+| Saved venues                     | 🟡 UI only | Shows a fixed sample; saving and unsaving not implemented |
+| Venue and entrance details       | ✅ Working | Local data                                                |
+| Ramp gradient measurement        | 🟡 UI only | Sensor not yet connected                                  |
+| Doorway width measurement        | 🟡 UI only | Camera not yet connected                                  |
+| Review and save a measurement    | 🟡 UI only | Confirms the reading, but nothing is stored yet           |
 
 ✅ working · 🟡 partially working · ⬜ not started
 
@@ -51,19 +51,19 @@ npx expo start
 Then scan the QR code with **Expo Go** (SDK 57).
 
 - **No API keys needed.** Config lives in `app.json`. If you ever need a key, copy `.env.example` to `.env` — never commit it.
-- **Expo Go asks you to sign in?** Run `npx expo login` and sign in to the same account under Expo Go's *Profile* tab.
-- **iOS simulator has no location?** Set one under *Features → Location*.
+- **Expo Go asks you to sign in?** Run `npx expo login` and sign in to the same account under Expo Go's _Profile_ tab.
+- **iOS simulator has no location?** Set one under _Features → Location_.
 
 ---
 
 ## 🗺️ Maps and search
 
-| | |
-| --- | --- |
-| **Map** | `react-native-maps` — Google Maps on Android, Apple Maps on iOS. Both work in Expo Go without a key. |
-| **Search** | OpenStreetMap through Photon (`lib/osm-search.ts`). No key. |
-| **Attribution** | Results are © OpenStreetMap contributors (ODbL). Keep the credit on screen and in the report. |
-| **`lib/places.ts`** | Unused Google Places client, kept only for comparison in the report. |
+|                     |                                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Map**             | `react-native-maps` — Google Maps on Android, Apple Maps on iOS. Both work in Expo Go without a key. |
+| **Search**          | OpenStreetMap through Photon (`lib/osm-search.ts`). No key.                                          |
+| **Attribution**     | Results are © OpenStreetMap contributors (ODbL). Keep the credit on screen and in the report.        |
+| **`lib/places.ts`** | Unused Google Places client, kept only for comparison in the report.                                 |
 
 > ⚠️ Leaving Expo Go for a native Android build requires a Google Maps key in `app.json`, otherwise the map renders as a blank grey box.
 
@@ -72,15 +72,17 @@ Then scan the QR code with **Expo Go** (SDK 57).
 ## 📋 TODO (Phase 3)
 
 **Connect the core hardware**
+
 - [ ] Wire the accelerometer into the ramp gradient screen
 - [ ] Wire the camera into the doorway width screen
 - [ ] Replace local data with a shared backend, and add real login
 
 **Changes from our Think Aloud study**
+
 - [ ] List each entrance separately, with a description of where it is
 - [ ] Show a warning when a ramp is steeper than 1:14
 - [ ] Add a lift section (availability and internal dimensions)
-- [ ] Let users enter their chair width and label doorways as *fits* / *too narrow*
+- [ ] Let users enter their chair width and label doorways as _fits_ / _too narrow_
 - [ ] Attach an optional photo to each measurement
 - [ ] Declutter the measurement screen (remove the favourites control)
 
@@ -88,9 +90,10 @@ Then scan the QR code with **Expo Go** (SDK 57).
 
 ## 🧱 Current challenges
 
-- **Expo Go limits.** Anything needing a custom native module (AR, background location) needs a development build, not Expo Go.
-- **Google Maps on iOS** is one of those, so iOS shows Apple Maps instead.
-- **Web build.** `react-native-maps` is native-only, so the web version shows a venue list instead of the map.
+- **No data layer yet.** Every screen reads the fixed list in `constants/demo-data.ts`, so a saved measurement does not survive the screen. We kept it local to get the flow reviewable for the study. Next: Firebase, so readings reach other users.
+- **Expo Go limits.** Anything needing a custom native module (AR, background location) needs a development build. We have stayed on Expo Go so the whole team can test instantly. Next: build a development client once the sensors go in.
+- **Google Maps on iOS** is one of those, so iOS shows Apple Maps instead. Acceptable for now; revisit if the two look too different to demo.
+- **Web build.** `react-native-maps` is native-only, so the web version shows a venue list instead of the map. Next: decide whether web is in scope at all.
 - **Measurement accuracy.** Camera-based width estimation needs a reliable reference scale. We are still deciding between AR-based distance and a calibration step.
 
 ---
@@ -113,14 +116,14 @@ assets/brand/   logo.svg, the source for the app icons
 
 ## 🛠️ Scripts
 
-| Command | What it does |
-| --- | --- |
-| `npm start` | Run the app |
-| `npm run typecheck` | TypeScript check, no emit |
-| `npm run lint` | ESLint |
-| `npm run format` | Prettier over the repo |
-| `npm run doctor` | Check the project against Expo's diagnostics |
-| `npm run deps:check` | Check dependency versions against the SDK |
+| Command              | What it does                                 |
+| -------------------- | -------------------------------------------- |
+| `npm start`          | Run the app                                  |
+| `npm run typecheck`  | TypeScript check, no emit                    |
+| `npm run lint`       | ESLint                                       |
+| `npm run format`     | Prettier over the repo                       |
+| `npm run doctor`     | Check the project against Expo's diagnostics |
+| `npm run deps:check` | Check dependency versions against the SDK    |
 
 `npm install` also installs git hooks, so **Prettier runs on every commit**. If a commit reformats your file, that's the hook, not a conflict.
 
@@ -150,6 +153,7 @@ export default function Venue() {
 - Shared types go in `types/index.ts` (empty on purpose; see the note in the file).
 
 **Conventions**
+
 - One branch per piece of work, then a pull request: `feature/map-screen`
 - Prettier runs on save and on commit. Don't fight it.
 - Never commit `.env`, API keys, `node_modules`, or build output.
@@ -160,4 +164,4 @@ export default function Venue() {
 
 Aman Abraham · Akshat Mathur · Kshitij Potdar · Hak Soo Kim
 
-*COMP4216/COMP5216 Mobile Computing, University of Sydney, Semester 2 2026*
+_COMP4216/COMP5216 Mobile Computing, University of Sydney, Semester 2 2026_
