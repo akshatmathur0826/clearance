@@ -7,7 +7,9 @@ import { Screen } from '@/components/screen';
 import { AppButton, Card } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
 import { Space } from '@/constants/theme';
+import { readGravity } from '@/hooks/use-ramp-gradient';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { clearCalibration, setCalibration, useCalibration } from '@/lib/calibration';
 
 function Row({
   icon,
@@ -39,7 +41,32 @@ function Row({
 
 export default function Settings() {
   const [offline, setOffline] = useState(true);
+  const [calibrating, setCalibrating] = useState(false);
+  const calibration = useCalibration();
   const primary = useThemeColor({}, 'primary');
+
+  /**
+   * Records how this handset sits on a flat surface, so the camera bump is not
+   * read as part of a ramp's slope. Stays on the device — see lib/calibration.ts.
+   */
+  function calibrate() {
+    Alert.alert(
+      'Calibrate this phone',
+      'Put the phone face up on a flat surface and leave it there. It takes a couple of seconds.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Start',
+          onPress: async () => {
+            setCalibrating(true);
+            await setCalibration(await readGravity());
+            setCalibrating(false);
+            Alert.alert('Calibrated', 'Ramp readings on this phone are now corrected.');
+          },
+        },
+      ],
+    );
+  }
   return (
     <Screen title="Settings" summary="Your profile and measurement preferences">
       <Card style={styles.profile}>
@@ -68,6 +95,16 @@ export default function Settings() {
           <Switch value={offline} onValueChange={setOffline} trackColor={{ true: primary }} />
         </View>
         <View style={styles.separator} />
+        <Row
+          icon="speedometer-outline"
+          title={calibrating ? 'Calibrating…' : 'Calibrate this phone'}
+          subtitle={
+            calibration
+              ? 'Calibrated. Tap to clear and measure again.'
+              : 'Corrects the tilt your camera bump adds to a reading'
+          }
+          onPress={calibrating ? () => {} : calibration ? clearCalibration : calibrate}
+        />
         <Row
           icon="accessibility-outline"
           title="Accessibility preferences"

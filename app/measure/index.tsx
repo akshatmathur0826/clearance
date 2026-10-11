@@ -43,7 +43,10 @@ function MeasurementOption({
 }
 
 export default function ChooseMeasurement() {
-  const { venue = 'this venue' } = useLocalSearchParams<{ venue?: string }>();
+  const { venue = 'this venue', venueId } = useLocalSearchParams<{
+    venue?: string;
+    venueId?: string;
+  }>();
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
@@ -59,26 +62,14 @@ export default function ChooseMeasurement() {
           title="Doorway width"
           description="Point the camera at both edges of the doorway."
           badge="Camera"
-          onPress={() => router.push({ pathname: '/measure/doorway', params: { venue } })}
+          onPress={() => router.push({ pathname: '/measure/doorway', params: { venue, venueId } })}
         />
         <MeasurementOption
           icon="trending-up-outline"
           title="Ramp gradient"
           description="Rest your phone flat on the slope for two seconds."
           badge="Motion sensor"
-          onPress={() => router.push({ pathname: '/measure/ramp', params: { venue } })}
-        />
-        <MeasurementOption
-          icon="swap-vertical-outline"
-          title="Step height"
-          description="Record the rise at the entrance."
-          badge="Coming next"
-          onPress={() =>
-            router.push({
-              pathname: '/review',
-              params: { venue, kind: 'Step height', value: '8 cm' },
-            })
-          }
+          onPress={() => router.push({ pathname: '/measure/ramp', params: { venue, venueId } })}
         />
         <View style={styles.tip}>
           <Ionicons name="shield-checkmark-outline" size={22} color="#176B5B" />
