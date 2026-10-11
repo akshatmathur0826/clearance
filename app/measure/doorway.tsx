@@ -11,7 +11,10 @@ import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 export default function DoorwayMeasurement() {
-  const { venue = 'King Street Thai' } = useLocalSearchParams<{ venue?: string }>();
+  const { venue = 'King Street Thai', venueId } = useLocalSearchParams<{
+    venue?: string;
+    venueId?: string;
+  }>();
   const [leftSet, setLeftSet] = useState(false);
   const [rightSet, setRightSet] = useState(false);
   const primary = useThemeColor({}, 'primary');
@@ -62,7 +65,7 @@ export default function DoorwayMeasurement() {
           onPress={() =>
             router.push({
               pathname: '/review',
-              params: { venue, kind: 'Doorway width', value: '91 cm' },
+              params: { venue, venueId, kind: 'Doorway width', value: '91 cm' },
             })
           }
         />

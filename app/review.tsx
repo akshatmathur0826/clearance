@@ -9,9 +9,16 @@ import { TopBar } from '@/components/top-bar';
 import { AppButton, Card, Field, Pill } from '@/components/ui';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { addMeasurement, venueKeyFor } from '@/lib/measurements';
+import { rampVerdict } from '@/lib/standards';
 
 export default function ReviewMeasurement() {
-  const params = useLocalSearchParams<{ venue?: string; kind?: string; value?: string }>();
+  const params = useLocalSearchParams<{
+    venue?: string;
+    venueId?: string;
+    kind?: string;
+    value?: string;
+  }>();
   const venue = params.venue ?? 'King Street Thai';
   const kind = params.kind ?? 'Doorway width';
   const value = params.value ?? '91 cm';
@@ -19,16 +26,36 @@ export default function ReviewMeasurement() {
   const [notes, setNotes] = useState('Public entrance via the side lane.');
   const [saving, setSaving] = useState(false);
   const primary = useThemeColor({}, 'primary');
+  const danger = useThemeColor({}, 'danger');
+  const success = useThemeColor({}, 'success');
+  const verdict = kind.includes('Ramp') ? rampVerdict(value) : null;
 
-  function save() {
-    // Backend sync will go here in the final version.
+  async function save() {
     setSaving(true);
-    setTimeout(() => {
+    try {
+      const isRamp = kind.includes('Ramp');
+      const destination = await addMeasurement({
+        venueKey: venueKeyFor(venue, params.venueId),
+        venueName: venue,
+        entranceName: entrance.trim() || 'Unnamed entrance',
+        notes: notes.trim() || undefined,
+        kind: isRamp ? 'ramp' : 'doorway',
+        rampRatio: isRamp ? value.split(' ')[0] : undefined,
+        degrees: isRamp ? Number(/\(([\d.]+)°\)/.exec(value)?.[1]) || undefined : undefined,
+        doorwayWidthCm: isRamp ? undefined : Number.parseInt(value, 10) || undefined,
+      });
+      Alert.alert(
+        'Measurement saved',
+        destination === 'shared'
+          ? 'It is on the map for everyone now.'
+          : 'It is saved on this phone. It will need to be shared from here later.',
+        [{ text: 'Done', onPress: () => router.replace('/(tabs)') }],
+      );
+    } catch {
+      Alert.alert('Could not save', 'The reading was not recorded. Please try again.');
+    } finally {
       setSaving(false);
-      Alert.alert('Measurement saved', 'Your reading is ready to sync with the community map.', [
-        { text: 'Done', onPress: () => router.replace('/(tabs)') },
-      ]);
-    }, 500);
+    }
   }
 
   return (
@@ -56,7 +83,23 @@ export default function ReviewMeasurement() {
           <View style={styles.resultCopy}>
             <ThemedText tone="muted">{kind}</ThemedText>
             <ThemedText type="display">{value}</ThemedText>
-            <Pill label="New reading" icon="sparkles-outline" />
+            {verdict ? (
+              <View style={styles.verdict}>
+                <Ionicons
+                  name={verdict.ok ? 'checkmark-circle' : 'alert-circle'}
+                  size={20}
+                  color={verdict.ok ? success : danger}
+                />
+                <View style={styles.verdictCopy}>
+                  <ThemedText style={{ color: verdict.ok ? success : danger }}>
+                    {verdict.summary}
+                  </ThemedText>
+                  <ThemedText tone="muted">{verdict.detail}</ThemedText>
+                </View>
+              </View>
+            ) : (
+              <Pill label="New reading" icon="sparkles-outline" />
+            )}
           </View>
         </Card>
         <Field label="Venue" value={venue} editable={false} />
@@ -116,6 +159,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  verdict: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xs },
+  verdictCopy: { flex: 1 },
   resultCopy: { flex: 1, gap: 3 },
   location: {
     flexDirection: 'row',
