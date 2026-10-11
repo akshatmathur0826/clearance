@@ -1,9 +1,9 @@
 /**
  * Place search over OpenStreetMap, via Photon.
  *
- * Photon is a public geocoder built for type-ahead search. It needs no API key
- * and no billing account, which is why we use it instead of Google Places —
- * `lib/places.ts` keeps that implementation for comparison in the report.
+ * Photon is a public geocoder built for type-ahead search. It needs no API
+ * key and no billing account, which is why we use it instead of Google
+ * Places.
  *
  * It searches OSM's index, so it returns the name, address and category of a
  * place but not its other tags. The `wheelchair=*` and entrance detail OSM
