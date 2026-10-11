@@ -15,12 +15,12 @@ A mobile app that lets anyone record what a building entrance is _actually_ like
 
 ## 📱 Mobile technologies
 
-| Technology                            | Used for                                                       |
-| ------------------------------------- | -------------------------------------------------------------- |
-| 📍 **Geolocation**                    | Centres the map on the user and finds nearby venues            |
-| 🧭 **Motion sensors** (accelerometer) | _Planned_ — ramp gradient, with the phone resting on the slope |
-| 📷 **Camera**                         | _Planned_ — doorway width, from left edge to right edge        |
-| 🌐 **Mobile data**                    | Place search over OpenStreetMap, shared venue data             |
+| Technology                            | Used for                                                |
+| ------------------------------------- | ------------------------------------------------------- |
+| 📍 **Geolocation**                    | Centres the map on the user and finds nearby venues     |
+| 🧭 **Motion sensors** (accelerometer) | Ramp gradient, from the phone resting on the slope      |
+| 📷 **Camera**                         | _Planned_ — doorway width, from left edge to right edge |
+| 🌐 **Mobile data**                    | Place search over OpenStreetMap, shared venue data      |
 
 ---
 
@@ -33,9 +33,9 @@ A mobile app that lets anyone record what a building entrance is _actually_ like
 | Place search                     | ✅ Working | OpenStreetMap via Photon, measured venues listed first    |
 | Saved venues                     | 🟡 UI only | Shows a fixed sample; saving and unsaving not implemented |
 | Venue and entrance details       | ✅ Working | Local data                                                |
-| Ramp gradient measurement        | 🟡 UI only | Sensor not yet connected                                  |
+| Ramp gradient measurement        | ✅ Working | Accelerometer, averaged and held once it settles          |
 | Doorway width measurement        | 🟡 UI only | Camera not yet connected                                  |
-| Review and save a measurement    | 🟡 UI only | Confirms the reading, but nothing is stored yet           |
+| Review and save a measurement    | ✅ Working | Saved to Firestore, or to the device without keys         |
 
 ✅ working · 🟡 partially working · ⬜ not started
 
@@ -58,12 +58,11 @@ Then scan the QR code with **Expo Go** (SDK 57).
 
 ## 🗺️ Maps and search
 
-|                     |                                                                                                      |
-| ------------------- | ---------------------------------------------------------------------------------------------------- |
-| **Map**             | `react-native-maps` — Google Maps on Android, Apple Maps on iOS. Both work in Expo Go without a key. |
-| **Search**          | OpenStreetMap through Photon (`lib/osm-search.ts`). No key.                                          |
-| **Attribution**     | Results are © OpenStreetMap contributors (ODbL). Keep the credit on screen and in the report.        |
-| **`lib/places.ts`** | Unused Google Places client, kept only for comparison in the report.                                 |
+|                 |                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| **Map**         | `react-native-maps` — Google Maps on Android, Apple Maps on iOS. Both work in Expo Go without a key. |
+| **Search**      | OpenStreetMap through Photon (`lib/osm-search.ts`). No key.                                          |
+| **Attribution** | Results are © OpenStreetMap contributors (ODbL). Keep the credit on screen and in the report.        |
 
 > ⚠️ Leaving Expo Go for a native Android build requires a Google Maps key in `app.json`, otherwise the map renders as a blank grey box.
 
@@ -90,11 +89,12 @@ Then scan the QR code with **Expo Go** (SDK 57).
 
 ## 🧱 Current challenges
 
-- **No data layer yet.** Every screen reads the fixed list in `constants/demo-data.ts`, so a saved measurement does not survive the screen. We kept it local to get the flow reviewable for the study. Next: Firebase, so readings reach other users.
-- **Expo Go limits.** Anything needing a custom native module (AR, background location) needs a development build. We have stayed on Expo Go so the whole team can test instantly. Next: build a development client once the sensors go in.
+- **Venues are still local.** Measurements go to Firestore, but the venues themselves are the fixed list in `constants/demo-data.ts`, so half the data comes from a file and half from the server. Next: move venues across too.
+- **Expo Go limits.** The accelerometer runs in Expo Go, but AR and background location need a custom native module and so a development build. We have stayed on Expo Go so the whole team can test instantly. Next: decide whether AR doorway measurement is worth the switch.
 - **Google Maps on iOS** is one of those, so iOS shows Apple Maps instead. Acceptable for now; revisit if the two look too different to demo.
 - **Web build.** `react-native-maps` is native-only, so the web version shows a venue list instead of the map. Next: decide whether web is in scope at all.
-- **Measurement accuracy.** Camera-based width estimation needs a reliable reference scale. We are still deciding between AR-based distance and a calibration step.
+- **Doorway width is not measured.** It still returns a fixed value: estimating width from the camera needs a reference scale we do not have. Next: enter it by hand, and keep AR for a development build.
+- **Ramp readings depend on calibration.** A camera bump shifts a reading by a degree or two, which matters at 1:14. Settings corrects it per handset, but an uncalibrated phone reads high.
 
 ---
 
@@ -104,8 +104,8 @@ Then scan the QR code with **Expo Go** (SDK 57).
 app/            screens (file-based routing: a file here becomes a route)
 components/     shared UI: Screen, themed text, venue map
 constants/      theme.ts (colours, Space, Type) · map.ts (region, zoom)
-hooks/          colour scheme, themed colour, user location, place search
-lib/            osm-search.ts (place search) · places.ts (unused Google client)
+hooks/          colour scheme, themed colour, user location, place search, ramp gradient
+lib/            osm-search.ts · standards.ts (1:14 rule) · firebase.ts · measurements.ts · calibration.ts
 types/          shared types, imported as `@/types`
 assets/brand/   logo.svg, the source for the app icons
 ```
