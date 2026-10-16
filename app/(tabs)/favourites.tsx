@@ -8,10 +8,12 @@ import { ThemedText } from '@/components/themed-text';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useSaved } from '@/lib/saved';
-import { isVerified, useVenues } from '@/lib/venues';
+import { useReadingsByVenue } from '@/lib/measurements';
+import { entranceLabel, entranceNames, isVerified, useVenues } from '@/lib/venues';
 
 export default function Favourites() {
   const venues = useVenues();
+  const byVenue = useReadingsByVenue();
   const saved = useSaved();
   const primary = useThemeColor({}, 'primary');
   const muted = useThemeColor({}, 'muted');
@@ -40,10 +42,10 @@ export default function Favourites() {
               <ThemedText tone="muted">{venue.address}</ThemedText>
               <View style={styles.tags}>
                 <Pill
-                  label={`${venue.entrances.length} entrance${venue.entrances.length === 1 ? '' : 's'}`}
+                  label={entranceLabel(entranceNames(venue, byVenue.get(venue.id) ?? []).length)}
                   icon="enter-outline"
                 />
-                {isVerified(venue) ? (
+                {isVerified(venue, byVenue.get(venue.id)) ? (
                   <Pill label="Verified data" icon="checkmark-circle" tone="success" />
                 ) : null}
               </View>

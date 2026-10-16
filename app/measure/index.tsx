@@ -43,9 +43,12 @@ function MeasurementOption({
 }
 
 export default function ChooseMeasurement() {
-  const { venue, venueId } = useLocalSearchParams<{
+  // `newVenue` is set only for a place found through search, and is handed
+  // on untouched until review saves it alongside the first reading.
+  const { venue, venueId, newVenue } = useLocalSearchParams<{
     venue?: string;
     venueId?: string;
+    newVenue?: string;
   }>();
   const primary = useThemeColor({}, 'primary');
   return (
@@ -65,14 +68,18 @@ export default function ChooseMeasurement() {
           title="Doorway width"
           description="Point the camera at both edges of the doorway."
           badge="Camera"
-          onPress={() => router.push({ pathname: '/measure/doorway', params: { venue, venueId } })}
+          onPress={() =>
+            router.push({ pathname: '/measure/doorway', params: { venue, venueId, newVenue } })
+          }
         />
         <MeasurementOption
           icon="trending-up-outline"
           title="Ramp gradient"
           description="Rest your phone flat on the slope for two seconds."
           badge="Motion sensor"
-          onPress={() => router.push({ pathname: '/measure/ramp', params: { venue, venueId } })}
+          onPress={() =>
+            router.push({ pathname: '/measure/ramp', params: { venue, venueId, newVenue } })
+          }
         />
         <View style={[styles.tip, { backgroundColor: primary + '15' }]}>
           <Ionicons name="shield-checkmark-outline" size={22} color={primary} />

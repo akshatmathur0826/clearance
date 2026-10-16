@@ -12,11 +12,8 @@ import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { type Measurement, useMeasurements, venueKeyFor } from '@/lib/measurements';
 import { toggleSaved, useSaved } from '@/lib/saved';
-import { confirmationsFor, isVerified, useVenue } from '@/lib/venues';
+import { confirmationsFor, isVerified, nameKey, useVenue } from '@/lib/venues';
 import { rampVerdict } from '@/lib/standards';
-
-/** Entrance names are typed by hand, so compare them loosely. */
-const nameKey = (name: string) => name.trim().toLowerCase();
 
 const shortDate = (time: number) =>
   new Date(time).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
@@ -147,7 +144,7 @@ export default function VenueDetails() {
                   : 'Nothing recorded at this venue yet'}
               </ThemedText>
             </View>
-            {isVerified(venue) ? (
+            {isVerified(venue, contributed) ? (
               <Pill label="Community verified" icon="checkmark-circle" tone="success" />
             ) : null}
           </View>

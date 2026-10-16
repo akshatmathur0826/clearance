@@ -1,7 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -11,9 +19,9 @@ import { distanceBetween, formatDistance } from '@/constants/map';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useUserLocation } from '@/hooks/use-user-location';
-import { addMeasurement, venueKeyFor } from '@/lib/measurements';
+import { addMeasurement, useReadingsByVenue, venueKeyFor } from '@/lib/measurements';
 import { rampVerdict } from '@/lib/standards';
-import { useVenue } from '@/lib/venues';
+import { entranceNames, nameKey, type NewVenue, rememberVenue, useVenue } from '@/lib/venues';
 
 /**
  * How far from a venue's pin a reading can be taken before the screen asks
@@ -22,10 +30,21 @@ import { useVenue } from '@/lib/venues';
  */
 const NEAR_VENUE_M = 200;
 
+/** The place handed on from search, or undefined if it does not parse. */
+function parseVenue(json?: string): NewVenue | undefined {
+  if (!json) return undefined;
+  try {
+    return JSON.parse(json) as NewVenue;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function ReviewMeasurement() {
   const params = useLocalSearchParams<{
     venue?: string;
     venueId?: string;
+    newVenue?: string;
     kind?: string;
     value?: string;
   }>();
@@ -42,12 +61,23 @@ export default function ReviewMeasurement() {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const location = useUserLocation();
-  const place = useVenue(params.venueId);
+  const known = useVenue(params.venueId);
+  const byVenue = useReadingsByVenue();
+  // The entrances this venue already has. Picking one rather than typing it
+  // is what makes a second reading confirm the first: a typed "Entrance"
+  // does not match a recorded "Main entrance".
+  const recorded = known ? entranceNames(known, byVenue.get(known.id) ?? []) : [];
+  // A place found through search that is not a venue yet. Once it is one the
+  // details are not sent again, so the first reading creates it and no more.
+  const pendingVenue = known ? undefined : parseVenue(params.newVenue);
+  const target = known ?? pendingVenue;
   const away =
-    location.coordinate && place ? distanceBetween(location.coordinate, place.coordinate) : null;
+    location.coordinate && target ? distanceBetween(location.coordinate, target.coordinate) : null;
   const farAway = away !== null && away > NEAR_VENUE_M;
   const gps = location.accuracy ? `GPS accurate to about ${Math.round(location.accuracy)} m` : null;
   const primary = useThemeColor({}, 'primary');
+  const border = useThemeColor({}, 'border');
+  const surface = useThemeColor({}, 'surface');
   const danger = useThemeColor({}, 'danger');
   const success = useThemeColor({}, 'success');
   const verdict = kind.includes('Ramp') ? rampVerdict(value) : null;
@@ -67,12 +97,16 @@ export default function ReviewMeasurement() {
         doorwayWidthCm: isRamp ? undefined : Number.parseInt(value, 10) || undefined,
         coordinate: location.coordinate,
         accuracyM: location.accuracy === undefined ? undefined : Math.round(location.accuracy),
+        place: pendingVenue,
       });
+      if (pendingVenue && params.venueId) {
+        rememberVenue({ ...pendingVenue, id: params.venueId, entrances: [] });
+      }
       Alert.alert(
         'Measurement saved',
         destination === 'shared'
           ? 'It is on the map for everyone now.'
-          : 'It is saved on this phone. It will need to be shared from here later.',
+          : 'It is saved on this phone and will upload on its own once you are back online.',
         [{ text: 'Done', onPress: () => router.replace('/(tabs)') }],
       );
     } catch {
@@ -160,6 +194,38 @@ export default function ReviewMeasurement() {
               onChangeText={setEntrance}
               placeholder="e.g. Main entrance"
             />
+            {recorded.length ? (
+              <View style={styles.recorded}>
+                <ThemedText tone="muted" style={styles.small}>
+                  Measuring one of these? Tap it so the readings add up.
+                </ThemedText>
+                <View style={styles.choices}>
+                  {recorded.map((name) => {
+                    const chosen = nameKey(name) === nameKey(entrance);
+                    return (
+                      <Pressable
+                        key={nameKey(name)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Use ${name}`}
+                        accessibilityState={{ selected: chosen }}
+                        onPress={() => setEntrance(name)}
+                        style={[
+                          styles.choice,
+                          {
+                            borderColor: chosen ? primary : border,
+                            backgroundColor: chosen ? primary + '15' : surface,
+                          },
+                        ]}>
+                        {chosen ? <Ionicons name="checkmark" size={16} color={primary} /> : null}
+                        <ThemedText style={[styles.choiceText, chosen ? { color: primary } : null]}>
+                          {name}
+                        </ThemedText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
             <Field
               label="Notes"
               value={notes}
@@ -247,6 +313,19 @@ const styles = StyleSheet.create({
   locationCopy: { flex: 1, gap: 2 },
   locationTitle: { fontWeight: '700' },
   small: { fontSize: 12 },
+  recorded: { gap: Space.xs, marginTop: -Space.xs },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  // 44px tall: the smallest target the platform guidelines allow for a finger.
+  choice: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  choiceText: { fontSize: 15, fontWeight: '600' },
   scroll: { flex: 1 },
   form: { gap: Space.md, paddingBottom: Space.md },
   actions: { flexDirection: 'row', gap: Space.sm },

@@ -12,9 +12,10 @@ import { useRampGradient } from '@/hooks/use-ramp-gradient';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 export default function RampMeasurement() {
-  const { venue, venueId } = useLocalSearchParams<{
+  const { venue, venueId, newVenue } = useLocalSearchParams<{
     venue?: string;
     venueId?: string;
+    newVenue?: string;
   }>();
   const [active, setActive] = useState(false);
   const [run, setRun] = useState(0);
@@ -106,7 +107,7 @@ export default function RampMeasurement() {
               setActive(false);
               router.push({
                 pathname: '/review',
-                params: { venue, venueId, kind: 'Ramp gradient', value },
+                params: { venue, venueId, newVenue, kind: 'Ramp gradient', value },
               });
             }}
           />

@@ -8,19 +8,29 @@ import { Space } from '@/constants/theme';
 import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { rampVerdict } from '@/lib/standards';
-import { isVerified } from '@/lib/venues';
+import { type Measurement, useReadingsByVenue } from '@/lib/measurements';
+import { entranceNames, isVerified } from '@/lib/venues';
 import type { Venue } from '@/types';
 
-/** The headline numbers, taken across all of a venue's entrances. */
-function summarise(venue: Venue) {
-  const widths = venue.entrances
-    .map((entrance) => entrance.doorwayWidthCm)
-    .filter((width): width is number => width !== undefined);
+/**
+ * The headline numbers, taken across all of a venue's entrances and the
+ * readings visitors have added: the widest doorway, since that is the way in
+ * a wheelchair user would choose, and the seeded ramp or else the latest one
+ * a visitor measured.
+ */
+function summarise(venue: Venue, readings: Measurement[]) {
+  const widths = [
+    ...venue.entrances.map((entrance) => entrance.doorwayWidthCm),
+    ...readings.map((reading) => reading.doorwayWidthCm),
+  ].filter((width): width is number => width !== undefined);
+  const ramp =
+    venue.entrances.find((entrance) => entrance.rampRatio)?.rampRatio ??
+    readings.find((reading) => reading.rampRatio)?.rampRatio;
 
   return {
     doorway: widths.length ? `${Math.max(...widths)} cm` : '—',
-    ramp: venue.entrances.find((entrance) => entrance.rampRatio)?.rampRatio ?? '—',
-    entrances: String(venue.entrances.length),
+    ramp: ramp ?? '—',
+    entrances: String(entranceNames(venue, readings).length),
   };
 }
 
@@ -36,6 +46,7 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
   const border = useThemeColor({}, 'border');
   const muted = useThemeColor({}, 'muted');
   const danger = useThemeColor({}, 'danger');
+  const byVenue = useReadingsByVenue();
 
   if (!venue) {
     return (
@@ -49,8 +60,9 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
     );
   }
 
-  const measured = venue.entrances.length > 0;
-  const { doorway, ramp, entrances } = summarise(venue);
+  const readings = byVenue.get(venue.id) ?? [];
+  const measured = entranceNames(venue, readings).length > 0;
+  const { doorway, ramp, entrances } = summarise(venue, readings);
   // Marked with an icon as well as colour, so it does not rest on telling red
   // from green.
   const tooSteep = rampVerdict(ramp)?.ok === false;
@@ -64,7 +76,7 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
             {[distanceTo(venue.coordinate), venue.category].filter(Boolean).join(' · ')}
           </ThemedText>
         </View>
-        {isVerified(venue) ? (
+        {isVerified(venue, readings) ? (
           <Pill label="Verified" icon="checkmark-circle" tone="success" />
         ) : (
           <Pill label={measured ? 'Needs confirming' : 'No data yet'} tone="muted" />

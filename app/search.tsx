@@ -18,7 +18,15 @@ import { useThemeColor } from '@/hooks/use-theme-color';
 import { usePlaceSearch } from '@/hooks/use-place-search';
 import { useDistance, useUserLocation } from '@/hooks/use-user-location';
 import { DEFAULT_REGION } from '@/constants/map';
-import { isVerified, useVenues } from '@/lib/venues';
+import { useReadingsByVenue } from '@/lib/measurements';
+import {
+  entranceLabel,
+  entranceNames,
+  isVerified,
+  newVenueFrom,
+  placeVenueId,
+  useVenues,
+} from '@/lib/venues';
 
 export default function Search() {
   const [query, setQuery] = useState('');
@@ -29,6 +37,7 @@ export default function Search() {
   const primary = useThemeColor({}, 'primary');
 
   const venues = useVenues();
+  const byVenue = useReadingsByVenue();
   const distanceTo = useDistance();
   const { coordinate } = useUserLocation();
   const near = coordinate ?? DEFAULT_REGION;
@@ -46,8 +55,16 @@ export default function Search() {
 
   // Everything else Google knows about, minus anything already measured.
   const { results, loading, error } = usePlaceSearch(query, near);
-  const measuredNames = new Set(venues.map((venue) => venue.name.toLowerCase()));
-  const discovered = results.filter((place) => !measuredNames.has(place.name.toLowerCase()));
+  // A place someone has measured is a venue under its OpenStreetMap id, so it
+  // is matched by id: two cafes of the same name are two places. The seeded
+  // venues have ids of their own, so those are still matched by name.
+  const venueIds = new Set(venues.map((venue) => venue.id));
+  const seededNames = new Set(
+    venues.filter((venue) => !venue.id.startsWith('osm-')).map((venue) => venue.name.toLowerCase()),
+  );
+  const discovered = results.filter(
+    (place) => !venueIds.has(placeVenueId(place)) && !seededNames.has(place.name.toLowerCase()),
+  );
 
   const searching = query.trim().length > 0;
 
@@ -111,9 +128,11 @@ export default function Search() {
                   </ThemedText>
                   <View style={styles.tags}>
                     <Pill
-                      label={`${venue.entrances.length} entrance${venue.entrances.length === 1 ? '' : 's'}`}
+                      label={entranceLabel(
+                        entranceNames(venue, byVenue.get(venue.id) ?? []).length,
+                      )}
                     />
-                    {isVerified(venue) ? (
+                    {isVerified(venue, byVenue.get(venue.id)) ? (
                       <Pill label="Verified" icon="checkmark-circle" tone="success" />
                     ) : (
                       <Pill label="Needs details" tone="muted" />
@@ -150,7 +169,14 @@ export default function Search() {
                   accessibilityRole="button"
                   accessibilityLabel={`Add the first measurement for ${place.name}`}
                   onPress={() =>
-                    router.push({ pathname: '/measure', params: { venue: place.name } })
+                    router.push({
+                      pathname: '/measure',
+                      params: {
+                        venue: place.name,
+                        venueId: placeVenueId(place),
+                        newVenue: JSON.stringify(newVenueFrom(place)),
+                      },
+                    })
                   }>
                   <Card style={styles.result}>
                     <View style={[styles.resultIcon, { backgroundColor: muted + '15' }]}>
