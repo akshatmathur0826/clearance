@@ -47,6 +47,7 @@ export default function ChooseMeasurement() {
     venue?: string;
     venueId?: string;
   }>();
+  const primary = useThemeColor({}, 'primary');
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
@@ -71,11 +72,11 @@ export default function ChooseMeasurement() {
           badge="Motion sensor"
           onPress={() => router.push({ pathname: '/measure/ramp', params: { venue, venueId } })}
         />
-        <View style={styles.tip}>
-          <Ionicons name="shield-checkmark-outline" size={22} color="#176B5B" />
+        <View style={[styles.tip, { backgroundColor: primary + '15' }]}>
+          <Ionicons name="shield-checkmark-outline" size={22} color={primary} />
           <View style={styles.tipCopy}>
             <ThemedText style={styles.tipTitle}>Measure safely</ThemedText>
-            <ThemedText style={styles.tipText}>
+            <ThemedText tone="muted" style={styles.tipText}>
               Stay clear of traffic and do not block the entrance while recording.
             </ThemedText>
           </View>
@@ -104,11 +105,10 @@ const styles = StyleSheet.create({
     marginBottom: Space.lg,
     flexDirection: 'row',
     gap: Space.sm,
-    backgroundColor: '#E6F2EE',
     borderRadius: 14,
     padding: Space.md,
   },
   tipCopy: { flex: 1, gap: 3 },
-  tipTitle: { color: '#22483E', fontWeight: '700' },
-  tipText: { color: '#37685B', fontSize: 13 },
+  tipTitle: { fontWeight: '700' },
+  tipText: { fontSize: 13 },
 });

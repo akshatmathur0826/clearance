@@ -178,6 +178,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: Space.md,
+    // A single line still centres in the 52px; a multiline field needs it or
+    // its first line sits against the top border.
+    paddingVertical: 14,
     fontSize: 16,
   },
   error: { fontSize: 13 },

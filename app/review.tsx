@@ -110,7 +110,7 @@ export default function ReviewMeasurement() {
           placeholder="Where is this entrance?"
           multiline
         />
-        <View style={styles.location}>
+        <View style={[styles.location, { backgroundColor: primary + '15' }]}>
           <Ionicons name="location-outline" size={21} color={primary} />
           <View style={styles.locationCopy}>
             <ThemedText style={styles.locationTitle}>Location attached</ThemedText>
@@ -161,12 +161,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Space.sm,
     padding: Space.md,
-    backgroundColor: '#E6F2EE',
     borderRadius: 14,
   },
   locationCopy: { flex: 1, gap: 2 },
-  locationTitle: { color: '#22483E', fontWeight: '700' },
-  small: { fontSize: 12, color: '#37685B' },
+  locationTitle: { fontWeight: '700' },
+  small: { fontSize: 12 },
   actions: { marginTop: 'auto', flexDirection: 'row', gap: Space.sm },
   action: { flex: 1 },
 });

@@ -92,9 +92,8 @@ export function useRampGradient(active: boolean, runId = 0): RampReading {
       return;
     }
 
-    Accelerometer.setUpdateInterval(SAMPLE_MS);
     let subscription: { remove: () => void } | null = null;
-    subscription = Accelerometer.addListener(({ x, y, z }) => {
+    const onSample = ({ x, y, z }: Vector) => {
       const window = [...samples.current, { x, y, z }].slice(-WINDOW);
       samples.current = window;
 
@@ -120,7 +119,18 @@ export function useRampGradient(active: boolean, runId = 0): RampReading {
       // nudge while reaching for the button would otherwise unsettle it and
       // take the button away. `runId` starts a fresh reading.
       if (settled) subscription?.remove();
-    });
+    };
+
+    // isAvailableAsync is not the last word: a desktop browser reports a
+    // sensor because it defines DeviceMotionEvent, then has no listener to
+    // give. Treat a refusal here the same as no sensor rather than crashing.
+    try {
+      Accelerometer.setUpdateInterval(SAMPLE_MS);
+      subscription = Accelerometer.addListener(onSample);
+    } catch {
+      setAvailable(false);
+      return;
+    }
 
     return () => subscription?.remove();
   }, [active, reference, runId]);

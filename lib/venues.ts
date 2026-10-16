@@ -98,8 +98,13 @@ export function isVerified(venue: Venue): boolean {
   return venue.entrances.some((entrance) => entrance.confirmations >= 2);
 }
 
-/** One venue by id, or the first one when the id is unknown. */
-export function useVenue(id?: string): Venue {
+/**
+ * One venue by id, or undefined when there is no such venue.
+ *
+ * Never a stand-in: showing the first venue for an unknown id would let a
+ * reading be recorded against a place the person was not standing at.
+ */
+export function useVenue(id?: string): Venue | undefined {
   const venues = useVenues();
-  return venues.find((venue) => venue.id === id) ?? venues[0];
+  return venues.find((venue) => venue.id === id);
 }

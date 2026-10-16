@@ -44,6 +44,7 @@ function Row({
 export default function Settings() {
   const [calibrating, setCalibrating] = useState(false);
   const waiting = useWaitingUploads();
+  const border = useThemeColor({}, 'border');
   const { account } = useSession();
   const calibration = useCalibration();
   const primary = useThemeColor({}, 'primary');
@@ -113,7 +114,7 @@ export default function Settings() {
             </ThemedText>
           </View>
         </View>
-        <View style={styles.separator} />
+        <View style={[styles.separator, { backgroundColor: border }]} />
         <Row
           icon="speedometer-outline"
           title={calibrating ? 'Calibrating…' : 'Calibrate this phone'}
@@ -135,7 +136,7 @@ export default function Settings() {
             )
           }
         />
-        <View style={styles.separator} />
+        <View style={[styles.separator, { backgroundColor: border }]} />
         <Row
           icon="help-circle-outline"
           title="Measurement guide"
@@ -187,5 +188,5 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, gap: 2 },
   rowTitle: { fontWeight: '600' },
   subtitle: { fontSize: 12 },
-  separator: { height: 1, backgroundColor: '#DCE5E1' },
+  separator: { height: 1 },
 });

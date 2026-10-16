@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
-import { addDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { auth } from '@/lib/auth';
@@ -80,8 +80,16 @@ async function writeAll(measurements: Measurement[]) {
   waitingCount = measurements.length;
 }
 
-/** Puts one reading on the shared map. Throws when it cannot. */
-async function share(measurement: Measurement): Promise<string> {
+/**
+ * Puts one reading on the shared map. Throws when it cannot.
+ *
+ * Written under the id the phone gave it, never a fresh one. A write that
+ * times out is not cancelled — Firestore keeps it queued and sends it when
+ * the connection returns — and the upload from the device copy follows it,
+ * so with server-made ids one offline reading arrived as several. Under one
+ * id every attempt lands on the same document.
+ */
+async function share(measurement: Measurement): Promise<void> {
   if (!db) throw new Error('no shared database configured');
 
   const { id: _id, pending: _pending, ...payload } = measurement;
@@ -91,13 +99,12 @@ async function share(measurement: Measurement): Promise<string> {
     Object.entries(payload).filter(([, value]) => value !== undefined),
   );
 
-  const written = await Promise.race([
-    addDoc(collection(db, COLLECTION), defined),
+  await Promise.race([
+    setDoc(doc(db, COLLECTION, measurement.id), defined),
     new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error('timeout')), WRITE_TIMEOUT_MS),
     ),
   ]);
-  return written.id;
 }
 
 /**
@@ -107,10 +114,6 @@ async function share(measurement: Measurement): Promise<string> {
  * the closest thing to "the connection came back" that costs nothing to
  * check. The first failure stops the run: if one write cannot reach the
  * server the next will not either, and each attempt costs the timeout above.
- *
- * ponytail: a crash between the write landing and the device copy being
- * removed would upload that reading twice. Give each reading an id of its
- * own and write under it if duplicates ever show up.
  */
 export async function flushPending(): Promise<number> {
   let waiting = await readAll();
@@ -134,6 +137,7 @@ export async function flushPending(): Promise<number> {
 
 async function load(venueKey: string) {
   await flushPending();
+  if (!venueKey) return;
 
   let found: Measurement[] = [];
   try {
@@ -151,8 +155,11 @@ async function load(venueKey: string) {
 
   // A reading that has not been uploaded yet is still a reading the person
   // took, so it belongs on the venue beside the shared ones.
+  // Skip any the server already has: the queued write can land before the
+  // device copy is cleared.
+  const shared = new Set(found.map((item) => item.id));
   const stillHere = (await readAll())
-    .filter((item) => item.venueKey === venueKey)
+    .filter((item) => item.venueKey === venueKey && !shared.has(item.id))
     .map((item) => ({ ...item, pending: true }));
 
   cache = {
@@ -178,7 +185,7 @@ export async function addMeasurement(input: NewMeasurement): Promise<'shared' | 
   let destination: 'shared' | 'device' = 'device';
 
   try {
-    measurement.id = await share(measurement);
+    await share(measurement);
     destination = 'shared';
   } catch {
     await writeAll([...(await readAll()), measurement]);

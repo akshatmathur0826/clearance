@@ -15,11 +15,14 @@ service cloud.firestore {
 
     // Measurements are the point of the app, so anyone can read them and
     // anyone can add one. A reading cannot be edited or deleted once it is
-    // recorded, so a contribution cannot be quietly changed later.
+    // recorded, so a contribution cannot be quietly changed later. Writing
+    // the identical reading again is allowed: a save made offline is retried
+    // under the same id until it lands.
     match /measurements/{measurementId} {
       allow read: if true;
       allow create: if true;
-      allow update, delete: if false;
+      allow update: if request.resource.data == resource.data;
+      allow delete: if false;
     }
 
     // Each person's own saved venues. Readable and writable by that

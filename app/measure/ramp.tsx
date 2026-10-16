@@ -19,6 +19,9 @@ export default function RampMeasurement() {
   const [active, setActive] = useState(false);
   const [run, setRun] = useState(0);
   const { available, degrees, ratio, stable: settled, calibrated } = useRampGradient(active, run);
+  // A sensor that turns out to be missing once asked drops the screen back to
+  // its resting state, with Start disabled, instead of "Measuring…" forever.
+  const measuring = active && available !== false;
   const primary = useThemeColor({}, 'primary');
   const danger = useThemeColor({}, 'danger');
   const success = useThemeColor({}, 'success');
@@ -34,10 +37,10 @@ export default function RampMeasurement() {
    * flat it reads as broken. Clamped because past this it climbs out of the
    * card.
    */
-  const drawnAngle = active ? Math.min(degrees ?? 0, 20) : 8;
+  const drawnAngle = measuring ? Math.min(degrees ?? 0, 20) : 8;
   const status = !available
     ? 'This device has no accelerometer'
-    : !active
+    : !measuring
       ? 'Rest the phone flat on the ramp'
       : settled
         ? 'Measured'
@@ -83,7 +86,7 @@ export default function RampMeasurement() {
             </View>
           ))}
         </View>
-        {!active ? (
+        {!measuring ? (
           <AppButton
             label="Start measurement"
             icon="speedometer-outline"
@@ -108,7 +111,7 @@ export default function RampMeasurement() {
             }}
           />
         )}
-        {active ? (
+        {measuring ? (
           <AppButton
             label="Measure again"
             variant="ghost"
