@@ -118,7 +118,12 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
           <AppButton
             label="Add the first measurement"
             icon="add-circle-outline"
-            onPress={() => router.push({ pathname: '/measure', params: { venue: venue.name } })}
+            onPress={() =>
+              router.push({
+                pathname: '/measure',
+                params: { venue: venue.name, venueId: venue.id },
+              })
+            }
           />
         </>
       )}

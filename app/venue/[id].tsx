@@ -10,10 +10,57 @@ import { categoryIcon } from '@/constants/venues';
 import { Space } from '@/constants/theme';
 import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
-import { useMeasurements, venueKeyFor } from '@/lib/measurements';
+import { type Measurement, useMeasurements, venueKeyFor } from '@/lib/measurements';
 import { toggleSaved, useSaved } from '@/lib/saved';
 import { confirmationsFor, isVerified, useVenue } from '@/lib/venues';
 import { rampVerdict } from '@/lib/standards';
+
+/** Entrance names are typed by hand, so compare them loosely. */
+const nameKey = (name: string) => name.trim().toLowerCase();
+
+const shortDate = (time: number) =>
+  new Date(time).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+
+/**
+ * The readings visitors have recorded for one entrance, newest first.
+ *
+ * A failing ramp is named as well as coloured, so the warning does not rest
+ * on telling red from green.
+ */
+function Readings({ readings }: { readings: Measurement[] }) {
+  const primary = useThemeColor({}, 'primary');
+  const danger = useThemeColor({}, 'danger');
+  if (!readings.length) return null;
+
+  return (
+    <View style={styles.readings}>
+      {readings.map((reading) => {
+        const tooSteep = reading.rampRatio ? rampVerdict(reading.rampRatio)?.ok === false : false;
+        return (
+          <View key={reading.id} style={styles.reading}>
+            <Ionicons
+              name={reading.kind === 'ramp' ? 'trending-up-outline' : 'resize-outline'}
+              size={18}
+              color={tooSteep ? danger : primary}
+            />
+            <ThemedText style={[styles.readingValue, tooSteep ? { color: danger } : null]}>
+              {reading.rampRatio ?? `${reading.doorwayWidthCm} cm`}
+            </ThemedText>
+            <ThemedText tone="muted" style={styles.small}>
+              {[
+                reading.kind === 'ramp' ? 'Ramp' : 'Doorway',
+                tooSteep ? 'too steep' : null,
+                reading.pending ? 'on this phone' : shortDate(reading.createdAt),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </ThemedText>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function VenueDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,6 +88,21 @@ export default function VenueDetails() {
       </SafeAreaView>
     );
   }
+
+  // One card per entrance. Readings named after a seeded entrance join its
+  // card; the rest are grouped by name, so measuring the same entrance twice
+  // confirms it rather than adding a second card.
+  const readingsFor = (name: string) =>
+    contributed.filter((reading) => nameKey(reading.entranceName) === nameKey(name));
+  const seeded = new Set(venue.entrances.map((entrance) => nameKey(entrance.name)));
+  const added: string[] = [];
+  for (const reading of contributed) {
+    const key = nameKey(reading.entranceName);
+    if (!seeded.has(key) && !added.some((name) => nameKey(name) === key)) {
+      added.push(reading.entranceName);
+    }
+  }
+  const entranceCount = venue.entrances.length + added.length;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -80,8 +142,8 @@ export default function VenueDetails() {
             <View>
               <ThemedText type="heading">Entrances</ThemedText>
               <ThemedText tone="muted" style={styles.small}>
-                {venue.entrances.length + contributed.length
-                  ? `${venue.entrances.length + contributed.length} recorded at this venue`
+                {entranceCount
+                  ? `${entranceCount} entrance${entranceCount === 1 ? '' : 's'} recorded`
                   : 'Nothing recorded at this venue yet'}
               </ThemedText>
             </View>
@@ -89,7 +151,7 @@ export default function VenueDetails() {
               <Pill label="Community verified" icon="checkmark-circle" tone="success" />
             ) : null}
           </View>
-          {!venue.entrances.length && !contributed.length ? (
+          {!entranceCount ? (
             <Card style={styles.emptyCard}>
               <Ionicons name="clipboard-outline" size={26} color={primary} />
               <ThemedText tone="muted" style={styles.emptyText}>
@@ -164,57 +226,32 @@ export default function VenueDetails() {
                   </View>
                 ) : null}
               </View>
+              <Readings readings={readingsFor(entrance.name)} />
             </Card>
           ))}
-          {contributed.map((reading) => {
-            const verdict = reading.rampRatio ? rampVerdict(reading.rampRatio) : null;
-            const tone = verdict ? (verdict.ok ? success : danger) : primary;
+          {added.map((name) => {
+            const readings = readingsFor(name);
             return (
-              <Card key={reading.id}>
+              <Card key={nameKey(name)}>
                 <View style={styles.cardTop}>
                   <View style={styles.cardTitle}>
                     <View style={[styles.smallIcon, { backgroundColor: primary + '15' }]}>
                       <Ionicons name="enter-outline" size={20} color={primary} />
                     </View>
-                    <View>
-                      <ThemedText type="heading">{reading.entranceName}</ThemedText>
+                    <View style={styles.cardCopy}>
+                      <ThemedText type="heading">{name}</ThemedText>
                       <ThemedText tone="muted" style={styles.small}>
-                        {reading.notes ?? 'Added from a measurement'}
+                        {readings.find((reading) => reading.notes)?.notes ?? 'Added by visitors'}
                       </ThemedText>
                     </View>
                   </View>
                   <Pill
-                    label={
-                      reading.pending
-                        ? 'On this phone'
-                        : new Date(reading.createdAt).toLocaleDateString('en-AU', {
-                            day: 'numeric',
-                            month: 'short',
-                          })
-                    }
-                    icon={reading.pending ? 'cloud-offline-outline' : 'calendar-outline'}
+                    label={`${readings.length} confirmed`}
+                    icon="people-outline"
+                    tone="success"
                   />
                 </View>
-                <View style={styles.measurements}>
-                  <View style={styles.measurement}>
-                    <Ionicons
-                      name={reading.kind === 'ramp' ? 'trending-up-outline' : 'resize-outline'}
-                      size={20}
-                      color={tone}
-                    />
-                    <View>
-                      <ThemedText tone="muted" style={styles.small}>
-                        {reading.kind === 'ramp' ? 'Ramp gradient' : 'Doorway width'}
-                      </ThemedText>
-                      <ThemedText style={styles.value}>
-                        {reading.rampRatio ?? `${reading.doorwayWidthCm} cm`}
-                      </ThemedText>
-                    </View>
-                  </View>
-                </View>
-                {verdict ? (
-                  <ThemedText style={{ color: tone }}>{verdict.summary}</ThemedText>
-                ) : null}
+                <Readings readings={readings} />
               </Card>
             );
           })}
@@ -237,6 +274,10 @@ export default function VenueDetails() {
 }
 
 const styles = StyleSheet.create({
+  readings: { gap: Space.xs, marginTop: Space.xs },
+  reading: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  readingValue: { fontSize: 16, fontWeight: '700' },
+  cardCopy: { flex: 1 },
   safe: { flex: 1 },
   body: { flex: 1, paddingHorizontal: Space.lg },
   content: { gap: Space.md, paddingVertical: Space.md },

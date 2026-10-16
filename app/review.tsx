@@ -1,17 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { TopBar } from '@/components/top-bar';
 import { AppButton, Card, Field, Pill } from '@/components/ui';
+import { distanceBetween, formatDistance } from '@/constants/map';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { addMeasurement, venueKeyFor } from '@/lib/measurements';
 import { rampVerdict } from '@/lib/standards';
+import { useVenue } from '@/lib/venues';
+
+/**
+ * How far from a venue's pin a reading can be taken before the screen asks
+ * whether it is the right place. Pins are placed at street level and a phone
+ * fix wanders, so a few doors' leeway either way.
+ */
+const NEAR_VENUE_M = 200;
 
 export default function ReviewMeasurement() {
   const params = useLocalSearchParams<{
@@ -33,6 +42,11 @@ export default function ReviewMeasurement() {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const location = useUserLocation();
+  const place = useVenue(params.venueId);
+  const away =
+    location.coordinate && place ? distanceBetween(location.coordinate, place.coordinate) : null;
+  const farAway = away !== null && away > NEAR_VENUE_M;
+  const gps = location.accuracy ? `GPS accurate to about ${Math.round(location.accuracy)} m` : null;
   const primary = useThemeColor({}, 'primary');
   const danger = useThemeColor({}, 'danger');
   const success = useThemeColor({}, 'success');
@@ -85,103 +99,125 @@ export default function ReviewMeasurement() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.body}>
-        <TopBar title="Review measurement" />
-        <View style={styles.heading}>
-          <ThemedText type="title">Check the details</ThemedText>
-          <ThemedText tone="muted">You can edit the entrance information before saving.</ThemedText>
-        </View>
-        <Card style={styles.resultCard}>
-          <View style={[styles.resultIcon, { backgroundColor: primary + '15' }]}>
-            <Ionicons
-              name={kind.includes('Ramp') ? 'trending-up-outline' : 'resize-outline'}
-              size={27}
-              color={primary}
+      {/* The form scrolls and the buttons sit outside it, so the keyboard can
+          cover neither the field being typed in nor Save. */}
+      <KeyboardAvoidingView
+        style={styles.safe}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.body}>
+          <TopBar title="Review measurement" />
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.form}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <View style={styles.heading}>
+              <ThemedText type="title">Check the details</ThemedText>
+              <ThemedText tone="muted">
+                You can edit the entrance information before saving.
+              </ThemedText>
+            </View>
+            <Card style={styles.resultCard}>
+              <View style={[styles.resultIcon, { backgroundColor: primary + '15' }]}>
+                <Ionicons
+                  name={kind.includes('Ramp') ? 'trending-up-outline' : 'resize-outline'}
+                  size={27}
+                  color={primary}
+                />
+              </View>
+              <View style={styles.resultCopy}>
+                <ThemedText tone="muted">{kind}</ThemedText>
+                <ThemedText type="display">{value}</ThemedText>
+                {verdict ? (
+                  <View style={styles.verdict}>
+                    <Ionicons
+                      name={verdict.ok ? 'checkmark-circle' : 'alert-circle'}
+                      size={20}
+                      color={verdict.ok ? success : danger}
+                    />
+                    <View style={styles.verdictCopy}>
+                      <ThemedText style={{ color: verdict.ok ? success : danger }}>
+                        {verdict.summary}
+                      </ThemedText>
+                      <ThemedText tone="muted">{verdict.detail}</ThemedText>
+                    </View>
+                  </View>
+                ) : (
+                  <Pill label="New reading" icon="sparkles-outline" />
+                )}
+              </View>
+            </Card>
+            <Field
+              label="Venue"
+              value={venue}
+              editable={false}
+              placeholder="No venue"
+              error={venue ? undefined : 'Start from a venue to save this reading.'}
+            />
+            <Field
+              label="Entrance name"
+              value={entrance}
+              onChangeText={setEntrance}
+              placeholder="e.g. Main entrance"
+            />
+            <Field
+              label="Notes"
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Where is this entrance?"
+              multiline
+            />
+            <View style={[styles.location, { backgroundColor: primary + '15' }]}>
+              <Ionicons name="location-outline" size={21} color={farAway ? danger : primary} />
+              <View style={styles.locationCopy}>
+                <ThemedText style={styles.locationTitle}>
+                  {location.coordinate
+                    ? 'Location attached'
+                    : location.ready
+                      ? 'Location not attached'
+                      : 'Finding your location…'}
+                </ThemedText>
+                <ThemedText tone="muted" style={styles.small}>
+                  {/* The accuracy is how sure the phone is of its own position, not how
+                      close it is to the venue, so the distance is stated separately. */}
+                  {location.coordinate
+                    ? farAway && away !== null
+                      ? `You are ${formatDistance(away)} from ${venue}. Are you at the right place?`
+                      : [away !== null ? `${formatDistance(away)} from ${venue}` : null, gps]
+                          .filter(Boolean)
+                          .join(' · ') || "From this phone's GPS"
+                    : location.ready
+                      ? 'This phone could not give a location, so the reading is saved without one.'
+                      : 'The reading can be saved either way.'}
+                </ThemedText>
+              </View>
+              {location.coordinate ? (
+                <Ionicons
+                  name={farAway ? 'alert-circle' : 'checkmark-circle'}
+                  size={22}
+                  color={farAway ? danger : primary}
+                />
+              ) : null}
+            </View>
+          </ScrollView>
+          <View style={styles.actions}>
+            <AppButton
+              label="Discard"
+              variant="secondary"
+              style={styles.action}
+              onPress={() => router.back()}
+            />
+            <AppButton
+              label="Save reading"
+              icon="cloud-upload-outline"
+              loading={saving}
+              disabled={!entrance.trim() || !venue}
+              style={styles.action}
+              onPress={save}
             />
           </View>
-          <View style={styles.resultCopy}>
-            <ThemedText tone="muted">{kind}</ThemedText>
-            <ThemedText type="display">{value}</ThemedText>
-            {verdict ? (
-              <View style={styles.verdict}>
-                <Ionicons
-                  name={verdict.ok ? 'checkmark-circle' : 'alert-circle'}
-                  size={20}
-                  color={verdict.ok ? success : danger}
-                />
-                <View style={styles.verdictCopy}>
-                  <ThemedText style={{ color: verdict.ok ? success : danger }}>
-                    {verdict.summary}
-                  </ThemedText>
-                  <ThemedText tone="muted">{verdict.detail}</ThemedText>
-                </View>
-              </View>
-            ) : (
-              <Pill label="New reading" icon="sparkles-outline" />
-            )}
-          </View>
-        </Card>
-        <Field
-          label="Venue"
-          value={venue}
-          editable={false}
-          placeholder="No venue"
-          error={venue ? undefined : 'Start from a venue to save this reading.'}
-        />
-        <Field
-          label="Entrance name"
-          value={entrance}
-          onChangeText={setEntrance}
-          placeholder="e.g. Main entrance"
-        />
-        <Field
-          label="Notes"
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="Where is this entrance?"
-          multiline
-        />
-        <View style={[styles.location, { backgroundColor: primary + '15' }]}>
-          <Ionicons name="location-outline" size={21} color={primary} />
-          <View style={styles.locationCopy}>
-            <ThemedText style={styles.locationTitle}>
-              {location.coordinate
-                ? 'Location attached'
-                : location.ready
-                  ? 'Location not attached'
-                  : 'Finding your location…'}
-            </ThemedText>
-            <ThemedText tone="muted" style={styles.small}>
-              {location.coordinate
-                ? location.accuracy
-                  ? `From this phone's GPS, within about ${Math.round(location.accuracy)} m`
-                  : "From this phone's GPS"
-                : location.ready
-                  ? 'This phone could not give a location, so the reading is saved without one.'
-                  : 'The reading can be saved either way.'}
-            </ThemedText>
-          </View>
-          {location.coordinate ? (
-            <Ionicons name="checkmark-circle" size={22} color={primary} />
-          ) : null}
         </View>
-        <View style={styles.actions}>
-          <AppButton
-            label="Discard"
-            variant="secondary"
-            style={styles.action}
-            onPress={() => router.back()}
-          />
-          <AppButton
-            label="Save reading"
-            icon="cloud-upload-outline"
-            loading={saving}
-            disabled={!entrance.trim() || !venue}
-            style={styles.action}
-            onPress={save}
-          />
-        </View>
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -211,6 +247,8 @@ const styles = StyleSheet.create({
   locationCopy: { flex: 1, gap: 2 },
   locationTitle: { fontWeight: '700' },
   small: { fontSize: 12 },
-  actions: { marginTop: 'auto', flexDirection: 'row', gap: Space.sm },
+  scroll: { flex: 1 },
+  form: { gap: Space.md, paddingBottom: Space.md },
+  actions: { flexDirection: 'row', gap: Space.sm },
   action: { flex: 1 },
 });

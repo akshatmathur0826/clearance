@@ -84,7 +84,14 @@ export default function Search() {
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        {/* The keyboard stays up while results arrive, so the list makes room
+            for it rather than hiding its last rows underneath, and a scroll
+            puts the keyboard away. */}
+        <ScrollView
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets>
           <ThemedText type="heading">
             {searching ? `${measured.length} measured` : 'Nearby venues'}
           </ThemedText>
