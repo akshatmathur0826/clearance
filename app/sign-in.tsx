@@ -32,8 +32,7 @@ export default function Login() {
   const danger = useThemeColor({}, 'danger');
   const muted = useThemeColor({}, 'muted');
 
-  // A clone without Firebase configured has no accounts to sign in to, so it
-  // opens on the map instead of on a door it cannot unlock.
+  // Without Firebase configured there are no accounts, so go straight to the map.
   if (!auth || session.account) return <Redirect href="/(tabs)" />;
   if (!session.ready)
     return <SafeAreaView style={[styles.safe, { backgroundColor: background }]} />;

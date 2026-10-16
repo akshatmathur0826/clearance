@@ -19,15 +19,11 @@ import { distanceBetween, formatDistance } from '@/constants/map';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useUserLocation } from '@/hooks/use-user-location';
-import { addMeasurement, useReadingsByVenue, venueKeyFor } from '@/lib/measurements';
+import { addMeasurement, useReadingsByVenue } from '@/lib/measurements';
 import { rampVerdict } from '@/lib/standards';
 import { entranceNames, nameKey, type NewVenue, rememberVenue, useVenue } from '@/lib/venues';
 
-/**
- * How far from a venue's pin a reading can be taken before the screen asks
- * whether it is the right place. Pins are placed at street level and a phone
- * fix wanders, so a few doors' leeway either way.
- */
+/** Beyond this distance from the venue's pin, the screen asks if it is the right place. */
 const NEAR_VENUE_M = 200;
 
 /** The place handed on from search, or undefined if it does not parse. */
@@ -48,27 +44,21 @@ export default function ReviewMeasurement() {
     kind?: string;
     value?: string;
   }>();
-  // No stand-ins. Opened without a venue (the measurement guide in Settings
-  // gets here that way) the reading has nowhere to go, so it cannot be saved;
-  // opened without a reading there is nothing to review.
+  // Without a venue (e.g. from the guide in Settings) a reading cannot be saved.
   const venue = params.venue ?? '';
+  const venueId = params.venueId ?? '';
   const kind = params.kind ?? '';
   const value = params.value ?? '';
-  // Both start empty. Readings count as confirmations of an entrance by its
-  // name, so a prefilled name would credit every unedited reading to an
-  // entrance that may not exist at this venue.
+  // Empty, not prefilled: readings confirm an entrance by its name.
   const [entrance, setEntrance] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const location = useUserLocation();
-  const known = useVenue(params.venueId);
+  const known = useVenue(venueId);
   const byVenue = useReadingsByVenue();
-  // The entrances this venue already has. Picking one rather than typing it
-  // is what makes a second reading confirm the first: a typed "Entrance"
-  // does not match a recorded "Main entrance".
+  // Picking a recorded name, rather than typing one, is what makes readings add up.
   const recorded = known ? entranceNames(known, byVenue.get(known.id) ?? []) : [];
-  // A place found through search that is not a venue yet. Once it is one the
-  // details are not sent again, so the first reading creates it and no more.
+  // A searched place that is not a venue yet; the first reading creates it.
   const pendingVenue = known ? undefined : parseVenue(params.newVenue);
   const target = known ?? pendingVenue;
   const away =
@@ -87,7 +77,7 @@ export default function ReviewMeasurement() {
     try {
       const isRamp = kind.includes('Ramp');
       const destination = await addMeasurement({
-        venueKey: venueKeyFor(venue, params.venueId),
+        venueKey: venueId,
         venueName: venue,
         entranceName: entrance.trim() || 'Unnamed entrance',
         notes: notes.trim() || undefined,
@@ -99,8 +89,8 @@ export default function ReviewMeasurement() {
         accuracyM: location.accuracy === undefined ? undefined : Math.round(location.accuracy),
         place: pendingVenue,
       });
-      if (pendingVenue && params.venueId) {
-        rememberVenue({ ...pendingVenue, id: params.venueId, entrances: [] });
+      if (pendingVenue) {
+        rememberVenue({ ...pendingVenue, id: venueId, entrances: [] });
       }
       Alert.alert(
         'Measurement saved',
@@ -133,8 +123,7 @@ export default function ReviewMeasurement() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      {/* The form scrolls and the buttons sit outside it, so the keyboard can
-          cover neither the field being typed in nor Save. */}
+      {/* The buttons sit outside the scroll so the keyboard cannot cover them. */}
       <KeyboardAvoidingView
         style={styles.safe}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -244,8 +233,7 @@ export default function ReviewMeasurement() {
                       : 'Finding your location…'}
                 </ThemedText>
                 <ThemedText tone="muted" style={styles.small}>
-                  {/* The accuracy is how sure the phone is of its own position, not how
-                      close it is to the venue, so the distance is stated separately. */}
+                  {/* GPS accuracy is not the distance to the venue, so both are shown. */}
                   {location.coordinate
                     ? farAway && away !== null
                       ? `You are ${formatDistance(away)} from ${venue}. Are you at the right place?`
@@ -277,7 +265,7 @@ export default function ReviewMeasurement() {
               label="Save reading"
               icon="cloud-upload-outline"
               loading={saving}
-              disabled={!entrance.trim() || !venue}
+              disabled={!entrance.trim() || !venue || !venueId}
               style={styles.action}
               onPress={save}
             />
@@ -315,7 +303,7 @@ const styles = StyleSheet.create({
   small: { fontSize: 12 },
   recorded: { gap: Space.xs, marginTop: -Space.xs },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
-  // 44px tall: the smallest target the platform guidelines allow for a finger.
+  // 44px: the minimum touch target.
   choice: {
     minHeight: 44,
     paddingHorizontal: 14,

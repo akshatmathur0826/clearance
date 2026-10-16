@@ -12,12 +12,7 @@ import { type Measurement, useReadingsByVenue } from '@/lib/measurements';
 import { entranceNames, isVerified } from '@/lib/venues';
 import type { Venue } from '@/types';
 
-/**
- * The headline numbers, taken across all of a venue's entrances and the
- * readings visitors have added: the widest doorway, since that is the way in
- * a wheelchair user would choose, and the seeded ramp or else the latest one
- * a visitor measured.
- */
+/** Headline numbers: the widest doorway, and the seeded ramp or else the latest measured. */
 function summarise(venue: Venue, readings: Measurement[]) {
   const widths = [
     ...venue.entrances.map((entrance) => entrance.doorwayWidthCm),
@@ -34,13 +29,7 @@ function summarise(venue: Venue, readings: Measurement[]) {
   };
 }
 
-/**
- * The card under the map.
- *
- * Shows nothing about a venue until one is picked: the map opens on the whole
- * area, so naming a venue before the user taps one would claim a relevance we
- * have not established.
- */
+/** The card under the map. Empty until a venue is picked. */
 export function VenuePreview({ venue }: { venue?: Venue }) {
   const distanceTo = useDistance();
   const border = useThemeColor({}, 'border');
@@ -63,8 +52,7 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
   const readings = byVenue.get(venue.id) ?? [];
   const measured = entranceNames(venue, readings).length > 0;
   const { doorway, ramp, entrances } = summarise(venue, readings);
-  // Marked with an icon as well as colour, so it does not rest on telling red
-  // from green.
+  // An icon as well as colour, so the warning does not rely on colour alone.
   const tooSteep = rampVerdict(ramp)?.ok === false;
 
   return (

@@ -6,14 +6,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { auth, useSession } from '@/lib/auth';
 import { db } from '@/lib/firebase';
 
-/**
- * The venues someone wants to come back to.
- *
- * Kept against the account when there is one, so the list follows the
- * person to another phone, and on the device otherwise — a build with no
- * Firebase configuration still has a working Saved tab, it just cannot
- * carry the list anywhere.
- */
+/** Saved venues: on the account when signed in, on the phone otherwise. */
 const COLLECTION = 'users';
 const STORAGE_KEY = 'clearance.saved';
 
@@ -39,26 +32,18 @@ async function load(uid: string | null) {
       next = JSON.parse((await AsyncStorage.getItem(STORAGE_KEY)) ?? '[]') as string[];
     }
   } catch {
-    // An unreachable list is an empty one for this screen; the next focus
-    // tries again.
+    // Unreachable: shown as empty until the next focus.
     next = [];
   }
 
-  // Keep the old array when nothing moved, so the hook does not re-render
-  // every screen that reads it.
+  // Keep the same array when nothing changed, to avoid re-rendering.
   if (next.length !== ids.length || next.some((id, index) => id !== ids[index])) {
     ids = next;
     emit();
   }
 }
 
-/**
- * Adds or removes a venue.
- *
- * ponytail: the screen updates first and the write follows, so a write that
- * fails leaves the heart filled until the next load corrects it. Report the
- * failure if anyone notices it.
- */
+/** Adds or removes a venue. The screen updates first; a failed write is corrected on the next load. */
 export async function toggleSaved(venueId: string): Promise<void> {
   ids = ids.includes(venueId) ? ids.filter((id) => id !== venueId) : [...ids, venueId];
   emit();
@@ -71,7 +56,7 @@ export async function toggleSaved(venueId: string): Promise<void> {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
     }
   } catch {
-    // Left as it is on screen; the next load says what actually stuck.
+    // The next load shows what was actually saved.
   }
 }
 
@@ -83,11 +68,8 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * The saved venue ids, re-read whenever the screen comes into focus.
- *
- * Waits for the session before reading. Firebase restores a stored session
- * asynchronously, so a read taken at mount would find nobody signed in and
- * answer with the device's list instead of the account's.
+ * Saved venue ids, re-read on focus. Waits for the session, which Firebase
+ * restores asynchronously, or it would read the phone's list instead.
  */
 export function useSaved(): string[] {
   const session = useSession();

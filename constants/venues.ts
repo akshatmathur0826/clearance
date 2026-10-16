@@ -8,6 +8,10 @@ const CATEGORY_ICONS: Record<string, IconName> = {
   Cafe: 'cafe',
   Community: 'library',
   Shop: 'storefront',
+  Fitness: 'barbell',
+  Entertainment: 'film',
+  Health: 'medkit',
+  Bar: 'beer',
 };
 
 export function categoryIcon(category: string): IconName {

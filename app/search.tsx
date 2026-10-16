@@ -53,11 +53,10 @@ export default function Search() {
     [query, venues],
   );
 
-  // Everything else Google knows about, minus anything already measured.
+  // Other places from OpenStreetMap, minus those already measured.
   const { results, loading, error } = usePlaceSearch(query, near);
-  // A place someone has measured is a venue under its OpenStreetMap id, so it
-  // is matched by id: two cafes of the same name are two places. The seeded
-  // venues have ids of their own, so those are still matched by name.
+  // Matched by id, so two places with the same name stay apart; seeded venues
+  // have their own ids and are matched by name.
   const venueIds = new Set(venues.map((venue) => venue.id));
   const seededNames = new Set(
     venues.filter((venue) => !venue.id.startsWith('osm-')).map((venue) => venue.name.toLowerCase()),
@@ -101,9 +100,7 @@ export default function Search() {
           </View>
         </View>
 
-        {/* The keyboard stays up while results arrive, so the list makes room
-            for it rather than hiding its last rows underneath, and a scroll
-            puts the keyboard away. */}
+        {/* Room for the keyboard, which stays up while results arrive. */}
         <ScrollView
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"

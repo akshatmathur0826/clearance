@@ -96,12 +96,7 @@ export function AppButton({
   );
 }
 
-/**
- * A labelled text input.
- *
- * `trailing` sits inside the right edge, centred on the input itself rather
- * than on the label-and-input block, so it stays put when an error appears.
- */
+/** A labelled text input. `trailing` is centred on the input, not on the label. */
 export function Field({
   label,
   error,
@@ -192,8 +187,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: Space.md,
-    // A single line still centres in the 52px; a multiline field needs it or
-    // its first line sits against the top border.
+    // Without it a multiline field's first line touches the top border.
     paddingVertical: 14,
     fontSize: 16,
   },

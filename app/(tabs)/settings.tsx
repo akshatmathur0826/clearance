@@ -50,10 +50,7 @@ export default function Settings() {
   const calibration = useCalibration();
   const primary = useThemeColor({}, 'primary');
 
-  /**
-   * Records how this handset sits on a flat surface, so the camera bump is not
-   * read as part of a ramp's slope. Stays on the device — see lib/calibration.ts.
-   */
+  /** Records how this phone reads on a flat surface, to cancel the camera bump. */
   function calibrate() {
     Alert.alert(
       'Calibrate this phone',
@@ -93,9 +90,7 @@ export default function Settings() {
         Preferences
       </ThemedText>
       <Card>
-        {/* Readings taken without a connection are kept here and uploaded on
-            the next screen that loads them, so this row is the only place the
-            queue is visible. */}
+        {/* The only place the offline queue is visible. */}
         <View style={styles.row}>
           <Ionicons
             name={waiting ? 'cloud-offline-outline' : 'cloud-done-outline'}

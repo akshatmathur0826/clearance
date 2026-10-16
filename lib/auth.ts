@@ -14,21 +14,13 @@ import { Platform } from 'react-native';
 
 import { app } from '@/lib/firebase';
 
-/**
- * Accounts are optional, like the database behind them.
- *
- * A clone without `.env` has nowhere to sign in to, so `auth` is null and
- * the app opens straight onto the map. Everything below treats that as a
- * normal state rather than an error.
- */
+/** Null without a Firebase config; the app then skips sign-in entirely. */
 function connect(): Auth | null {
   if (!app) return null;
   if (Platform.OS === 'web') return getAuth(app);
 
-  // Left to itself the session lives in memory and the user is signed out
-  // on every launch. The helper that stores it in AsyncStorage ships only
-  // in the React Native build of firebase/auth, so it cannot be imported at
-  // the top of a file the web build also loads.
+  // Persist the session across launches. The helper exists only in the React
+  // Native build of firebase/auth, so it is required here, not imported.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { getReactNativePersistence } = require('firebase/auth');
   return initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
@@ -46,12 +38,7 @@ export type Session = {
   ready: boolean;
 };
 
-/**
- * Who is signed in.
- *
- * `ready` starts true when there are no accounts to check, so a build with
- * no configuration never waits on a session that cannot arrive.
- */
+/** The signed-in account. `ready` starts true when there are no accounts to check. */
 export function useSession(): Session {
   const [session, setSession] = useState<Session>(() => ({
     account: auth?.currentUser ? toAccount(auth.currentUser) : null,
@@ -69,11 +56,8 @@ export function useSession(): Session {
 }
 
 /**
- * What went wrong, in words someone can act on.
- *
- * Firebase reports a wrong password and an unknown address with the same
- * code on purpose, so that an attacker cannot tell which addresses have
- * accounts. The message keeps that ambiguity rather than guessing.
+ * A sign-in error in plain words. A wrong password and an unknown address
+ * share one message, as Firebase intends, so addresses cannot be probed.
  */
 function explain(error: unknown): string {
   const code = (error as { code?: string })?.code ?? '';

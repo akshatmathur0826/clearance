@@ -1,14 +1,7 @@
 import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
-/**
- * Firebase is optional.
- *
- * The keys come from `.env`, which is not committed, so a fresh clone runs
- * without them. When they are missing the app keeps working against the
- * device instead of the shared database — see `lib/measurements.ts`. That
- * way nobody has to chase a config file just to open the project.
- */
+/** Keys come from `.env`, which is not committed; without them the app runs on the phone alone. */
 const config = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,

@@ -89,7 +89,7 @@ Then scan the QR code with **Expo Go** (SDK 57).
 
 ## 🧱 Current challenges
 
-- **Venues are still local.** Measurements go to Firestore, but the venues themselves are the fixed list in `constants/demo-data.ts`, so half the data comes from a file and half from the server. Next: move venues across too.
+- **Venues added in the app need a connection to be seen.** Venues and readings live in Firestore, and measuring a place found through search adds it as a venue. Offline, the map falls back to the seeded list in `constants/demo-data.ts`, so a venue added in the app is missing from it until the connection returns; its readings are kept on the phone and upload then. Next: keep the last venue list on the phone.
 - **Expo Go limits.** The accelerometer runs in Expo Go, but AR and background location need a custom native module and so a development build. We have stayed on Expo Go so the whole team can test instantly. Next: decide whether AR doorway measurement is worth the switch.
 - **Google Maps on iOS** is one of those, so iOS shows Apple Maps instead. Acceptable for now; revisit if the two look too different to demo.
 - **Web build.** `react-native-maps` is native-only, so the web version shows a venue list instead of the map. Next: decide whether web is in scope at all.

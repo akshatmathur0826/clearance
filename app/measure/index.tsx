@@ -43,8 +43,7 @@ function MeasurementOption({
 }
 
 export default function ChooseMeasurement() {
-  // `newVenue` is set only for a place found through search, and is handed
-  // on untouched until review saves it alongside the first reading.
+  // `newVenue` is set for a searched place and passed through to review.
   const { venue, venueId, newVenue } = useLocalSearchParams<{
     venue?: string;
     venueId?: string;

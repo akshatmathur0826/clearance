@@ -103,8 +103,7 @@ const styles = StyleSheet.create({
     borderColor: '#A8AAA5',
     backgroundColor: '#242B28',
   },
-  // The door handle, kept clear of the measuring line so it does not read as
-  // a mark on it.
+  // The door handle, kept off the measuring line.
   doorInner: {
     position: 'absolute',
     top: '60%',
@@ -114,8 +113,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: '#D9A84F',
   },
-  // The line and both handles hang off the same 50% mark, offset by half their
-  // own height, so the line runs through the handles' centres at any card size.
+  // Line and handles share the 50% mark, so the line runs through their centres.
   targetLine: {
     position: 'absolute',
     top: '50%',

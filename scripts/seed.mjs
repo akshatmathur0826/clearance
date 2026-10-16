@@ -1,18 +1,11 @@
 /**
- * Puts the demo venues into Firestore.
- *
- *   npm run seed
- *
- * Reads the same `.env` the app does, and writes one document per venue to
- * the `venues` collection under the venue's own id, so running it twice
- * refreshes the data instead of duplicating it. Everything the app shows on
- * the map comes from there; `constants/demo-data.ts` stays as the fallback
- * for a clone with no config.
+ * Writes the seed venues and readings to Firestore: `npm run seed`.
+ * Fixed ids make it safe to re-run. It never deletes.
  */
 import { initializeApp } from 'firebase/app';
 import { doc, getFirestore, writeBatch } from 'firebase/firestore';
 
-import { VENUES } from '../constants/demo-data.ts';
+import { READINGS, VENUES } from '../constants/demo-data.ts';
 
 const config = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -28,15 +21,26 @@ if (!config.apiKey || !config.projectId) {
   process.exit(1);
 }
 
+// A reading for an unknown venue could never be shown, so refuse.
+const ids = new Set(VENUES.map((venue) => venue.id));
+const stray = READINGS.filter((reading) => !ids.has(reading.venueKey));
+if (stray.length) {
+  console.error(`Readings for unknown venues: ${stray.map((r) => r.id).join(', ')}`);
+  process.exit(1);
+}
+
 const db = getFirestore(initializeApp(config));
 const batch = writeBatch(db);
 
 for (const { id, ...venue } of VENUES) {
   batch.set(doc(db, 'venues', id), venue);
 }
+for (const { id, ...reading } of READINGS) {
+  batch.set(doc(db, 'measurements', id), reading);
+}
 
 await batch.commit();
-console.log(`Seeded ${VENUES.length} venues.`);
+console.log(`Seeded ${VENUES.length} venues and ${READINGS.length} readings.`);
 
-// The Firestore client keeps a connection open waiting for more work.
+// The Firestore client otherwise keeps the process alive.
 process.exit(0);

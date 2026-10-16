@@ -11,10 +11,8 @@ export default function TabsLayout() {
   const surface = useThemeColor({}, 'surface');
   const border = useThemeColor({}, 'border');
 
-  // Signing out, or opening the app with no stored session, sends you to the
-  // door. Nothing is drawn while a stored session is still being read back,
-  // or a signed-out user would see the map flash before being sent away. A
-  // build with no accounts configured has no door, so it stays put.
+  // Signed out: go to sign-in. Draw nothing until the stored session is read,
+  // so the map does not flash first. No Firebase config: no sign-in at all.
   if (auth && !session.ready) return null;
   if (auth && !session.account) return <Redirect href="/sign-in" />;
 

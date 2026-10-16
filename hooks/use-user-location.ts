@@ -13,22 +13,10 @@ export type UserLocation = {
   accuracy?: number;
 };
 
-/**
- * The last fix, kept for the rest of the launch.
- *
- * Every screen that shows a distance asks for the location, and a fix costs
- * about a second. Without this the figure would arrive after the screen
- * does, and the user would watch it appear.
- */
+/** The last fix, reused so screens showing a distance do not wait a second each. */
 let known: UserLocation | null = null;
 
-/**
- * Asks for foreground location once and reports the current position.
- *
- * A refusal is a normal outcome, not an error: the map still opens on the
- * default region, so callers only need `granted` to decide whether to draw the
- * blue dot.
- */
+/** Asks for location once and reports the position. A refusal is a normal outcome. */
 export function useUserLocation(): UserLocation {
   const [state, setState] = useState<UserLocation>(known ?? { ready: false, granted: false });
 
@@ -60,8 +48,7 @@ export function useUserLocation(): UserLocation {
         };
         setState(known);
       } catch {
-        // No fix available (simulator, location services off). Fall back to the
-        // default region rather than blocking the screen.
+        // No fix available (simulator, location services off).
         known = { ready: true, granted: false };
         if (active) setState(known);
       }
@@ -75,13 +62,7 @@ export function useUserLocation(): UserLocation {
   return state;
 }
 
-/**
- * How far the user is from a point, ready to print.
- *
- * Returns a function rather than a figure so a list can call it per row off
- * one fix. Null while the fix is pending and whenever location was refused:
- * a screen shows the venue without a distance rather than inventing one.
- */
+/** Distance to a point, ready to print, or null while there is no fix. */
 export function useDistance(): (coordinate: Coordinate) => string | null {
   const { coordinate: here } = useUserLocation();
   return (coordinate) => (here ? formatDistance(distanceBetween(here, coordinate)) : null);

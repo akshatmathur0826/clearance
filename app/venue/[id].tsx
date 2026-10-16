@@ -10,20 +10,15 @@ import { categoryIcon } from '@/constants/venues';
 import { Space } from '@/constants/theme';
 import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
-import { type Measurement, useMeasurements, venueKeyFor } from '@/lib/measurements';
+import { type Measurement, useMeasurements } from '@/lib/measurements';
 import { toggleSaved, useSaved } from '@/lib/saved';
-import { confirmationsFor, isVerified, nameKey, useVenue } from '@/lib/venues';
+import { confirmationsOf, isVerified, nameKey, useVenue } from '@/lib/venues';
 import { rampVerdict } from '@/lib/standards';
 
 const shortDate = (time: number) =>
   new Date(time).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 
-/**
- * The readings visitors have recorded for one entrance, newest first.
- *
- * A failing ramp is named as well as coloured, so the warning does not rest
- * on telling red from green.
- */
+/** Visitors' readings for one entrance. A failing ramp is named as well as coloured. */
 function Readings({ readings }: { readings: Measurement[] }) {
   const primary = useThemeColor({}, 'primary');
   const danger = useThemeColor({}, 'danger');
@@ -34,24 +29,32 @@ function Readings({ readings }: { readings: Measurement[] }) {
       {readings.map((reading) => {
         const tooSteep = reading.rampRatio ? rampVerdict(reading.rampRatio)?.ok === false : false;
         return (
-          <View key={reading.id} style={styles.reading}>
-            <Ionicons
-              name={reading.kind === 'ramp' ? 'trending-up-outline' : 'resize-outline'}
-              size={18}
-              color={tooSteep ? danger : primary}
-            />
-            <ThemedText style={[styles.readingValue, tooSteep ? { color: danger } : null]}>
-              {reading.rampRatio ?? `${reading.doorwayWidthCm} cm`}
-            </ThemedText>
-            <ThemedText tone="muted" style={styles.small}>
-              {[
-                reading.kind === 'ramp' ? 'Ramp' : 'Doorway',
-                tooSteep ? 'too steep' : null,
-                reading.pending ? 'on this phone' : shortDate(reading.createdAt),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </ThemedText>
+          <View key={reading.id}>
+            <View style={styles.reading}>
+              <Ionicons
+                name={reading.kind === 'ramp' ? 'trending-up-outline' : 'resize-outline'}
+                size={18}
+                color={tooSteep ? danger : primary}
+              />
+              <ThemedText style={[styles.readingValue, tooSteep ? { color: danger } : null]}>
+                {reading.rampRatio ?? `${reading.doorwayWidthCm} cm`}
+              </ThemedText>
+              <ThemedText tone="muted" style={styles.small}>
+                {[
+                  reading.kind === 'ramp' ? 'Ramp' : 'Doorway',
+                  tooSteep ? 'too steep' : null,
+                  reading.pending ? 'on this phone' : shortDate(reading.createdAt),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </ThemedText>
+            </View>
+
+            {reading.notes ? (
+              <ThemedText tone="muted" style={[styles.small, styles.readingNote]}>
+                {reading.notes}
+              </ThemedText>
+            ) : null}
           </View>
         );
       })}
@@ -62,7 +65,7 @@ function Readings({ readings }: { readings: Measurement[] }) {
 export default function VenueDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const venue = useVenue(id);
-  const contributed = useMeasurements(venue ? venueKeyFor(venue.name, venue.id) : '');
+  const contributed = useMeasurements(venue?.id ?? '');
   const saved = useSaved().includes(id ?? '');
   const distanceTo = useDistance();
   const primary = useThemeColor({}, 'primary');
@@ -86,9 +89,8 @@ export default function VenueDetails() {
     );
   }
 
-  // One card per entrance. Readings named after a seeded entrance join its
-  // card; the rest are grouped by name, so measuring the same entrance twice
-  // confirms it rather than adding a second card.
+  // One card per entrance: readings join the seeded entrance of the same name,
+  // and the rest are grouped by name.
   const readingsFor = (name: string) =>
     contributed.filter((reading) => nameKey(reading.entranceName) === nameKey(name));
   const seeded = new Set(venue.entrances.map((entrance) => nameKey(entrance.name)));
@@ -172,7 +174,7 @@ export default function VenueDetails() {
                   </View>
                 </View>
                 <Pill
-                  label={`${confirmationsFor(entrance, contributed)} confirmed`}
+                  label={`${confirmationsOf(venue, entrance.name, contributed)} confirmed`}
                   icon="people-outline"
                   tone="success"
                 />
@@ -238,7 +240,7 @@ export default function VenueDetails() {
                     <View style={styles.cardCopy}>
                       <ThemedText type="heading">{name}</ThemedText>
                       <ThemedText tone="muted" style={styles.small}>
-                        {readings.find((reading) => reading.notes)?.notes ?? 'Added by visitors'}
+                        Added by visitors
                       </ThemedText>
                     </View>
                   </View>
@@ -274,6 +276,8 @@ const styles = StyleSheet.create({
   readings: { gap: Space.xs, marginTop: Space.xs },
   reading: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   readingValue: { fontSize: 16, fontWeight: '700' },
+  // Under the value: past the 18px icon and its gap.
+  readingNote: { marginLeft: 18 + Space.sm },
   cardCopy: { flex: 1 },
   safe: { flex: 1 },
   body: { flex: 1, paddingHorizontal: Space.lg },
@@ -293,8 +297,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
   },
-  // Line height matches the 20px icon beside it, so the first line centres on
-  // the icon and a wrapped second line leaves the icon where it was.
+  // Matches the 20px icon, so the first line centres on it.
   noticeText: { flex: 1, fontSize: 13, lineHeight: 20 },
   sectionHeading: {
     flexDirection: 'row',
