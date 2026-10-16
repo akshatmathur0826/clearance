@@ -2,7 +2,7 @@
 
 ![Expo SDK 57](https://img.shields.io/badge/Expo-SDK%2057-000020?logo=expo)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Status](https://img.shields.io/badge/status-v1.0%20mid--progress-orange)
+![Firebase](https://img.shields.io/badge/Firebase-Firestore%20%2B%20Auth-FFCA28?logo=firebase&logoColor=black)
 
 **Measure it, don't rate it.**
 A mobile app that lets anyone record what a building entrance is _actually_ like — ramp gradient and doorway width, measured with the phone — and share it on a map. Mobility aid users can then decide whether a venue is usable **before** they travel.
@@ -13,29 +13,44 @@ A mobile app that lets anyone record what a building entrance is _actually_ like
 
 ---
 
+## 🔑 Demo account
+
+| Email                | Password   |
+| -------------------- | ---------- |
+| `demo@clearance.app` | `demo1234` |
+
+The account exists in our Firebase project, so it works with the configuration file submitted on Canvas. With your own Firebase project, create an account from the sign-in screen (**Create an account**).
+
+---
+
 ## 📱 Mobile technologies
 
-| Technology                            | Used for                                                |
-| ------------------------------------- | ------------------------------------------------------- |
-| 📍 **Geolocation**                    | Centres the map on the user and finds nearby venues     |
-| 🧭 **Motion sensors** (accelerometer) | Ramp gradient, from the phone resting on the slope      |
-| 📷 **Camera**                         | _Planned_ — doorway width, from left edge to right edge |
-| 🌐 **Mobile data**                    | Place search over OpenStreetMap, shared venue data      |
+| Technology                            | Used for                                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------------- |
+| 🧭 **Motion sensors** (accelerometer) | Ramp gradient, from the phone resting on the slope                           |
+| 📍 **Geolocation**                    | The user on the map, distance to each venue, and the position of a reading   |
+| 💾 **Offline storage**                | Readings saved without a connection are kept on the phone and uploaded later |
+| 🌐 **Mobile data**                    | Shared venues and readings (Firestore), sign-in, place search                |
+| 📷 **Camera**                         | _In progress_ — doorway width                                                |
 
 ---
 
 ## ✨ Features and current status
 
-| Feature                          | Status     | Notes                                                     |
-| -------------------------------- | ---------- | --------------------------------------------------------- |
-| Login screen                     | 🟡 UI only | No backend authentication yet                             |
-| Nearby venue map + user location | ✅ Working | Blue dot if location allowed; opens on Newtown otherwise  |
-| Place search                     | ✅ Working | OpenStreetMap via Photon, measured venues listed first    |
-| Saved venues                     | 🟡 UI only | Shows a fixed sample; saving and unsaving not implemented |
-| Venue and entrance details       | ✅ Working | Local data                                                |
-| Ramp gradient measurement        | ✅ Working | Accelerometer, averaged and held once it settles          |
-| Doorway width measurement        | 🟡 UI only | Camera not yet connected                                  |
-| Review and save a measurement    | ✅ Working | Saved to Firestore, or to the device without keys         |
+| Feature                    | Status       | Notes                                                                                        |
+| -------------------------- | ------------ | -------------------------------------------------------------------------------------------- |
+| Sign-in and registration   | ✅ Working   | Firebase Authentication (email and password); the session persists between launches          |
+| Map of nearby venues       | ✅ Working   | User location, distance to each venue, a preview card with the headline numbers              |
+| Place search               | ✅ Working   | Measured venues first, then other places from OpenStreetMap                                  |
+| Adding a venue             | ✅ Working   | Measuring a place found through search adds it to the map                                    |
+| Venue and entrance details | ✅ Working   | One card per entrance, with each visitor reading, its date and note                          |
+| Ramp gradient measurement  | ✅ Working   | Accelerometer, averaged over two seconds; per-phone calibration in Settings                  |
+| 1:14 warning               | ✅ Working   | AS 1428.1 limit, shown in words as well as colour                                            |
+| Review and save a reading  | ✅ Working   | Attaches the GPS position; asks if the reading is more than 200 m from the venue             |
+| Confirmations and verified | ✅ Working   | Readings of the same entrance add up; a venue is verified once an entrance has two           |
+| Offline readings           | ✅ Working   | Kept on the phone and uploaded when a screen next loads; Settings shows how many are waiting |
+| Saved venues               | ✅ Working   | Stored on the account, or on the phone without one                                           |
+| Doorway width measurement  | 🟡 Simulated | The two-point flow works but the width is a fixed 91 cm until the camera is connected        |
 
 ✅ working · 🟡 partially working · ⬜ not started
 
@@ -43,87 +58,207 @@ A mobile app that lets anyone record what a building entrance is _actually_ like
 
 ## 🚀 Getting started
 
-```bash
-npm install
-npx expo start
-```
+**You need:** Node.js 22.18 or newer, and **Expo Go** for SDK 57 on a phone.
 
-Then scan the QR code with **Expo Go** (SDK 57).
+1. Clone and install:
 
-- **No API keys needed.** Config lives in `app.json`. If you ever need a key, copy `.env.example` to `.env` — never commit it.
-- **Expo Go asks you to sign in?** Run `npx expo login` and sign in to the same account under Expo Go's _Profile_ tab.
-- **iOS simulator has no location?** Set one under _Features → Location_.
+   ```bash
+   git clone https://github.sydney.edu.au/COMP5216-2026-S2/COMP5216-2026-GP-11.git
+   cd COMP5216-2026-GP-11
+   npm install
+   ```
+
+2. Add the Firebase configuration. Copy `.env.example` to `.env` and fill in the six values — use the configuration file submitted on Canvas, or your own project (see [Firebase setup](#-firebase-setup)). `.env` is ignored by git; never commit it.
+
+3. Start the app and scan the QR code with Expo Go:
+
+   ```bash
+   npx expo start
+   ```
+
+4. Sign in with the [demo account](#-demo-account).
+
+- **Expo Go asks you to sign in?** Run `npx expo login` and sign in to the same Expo account under Expo Go's _Profile_ tab.
+- **Phone and laptop on a network that blocks devices from reaching each other** (common on university Wi-Fi)? Use `npx expo start --tunnel`.
+- **Changed `.env`?** Restart with `npx expo start --clear`; the values are built into the bundle.
+- **No `.env` at all?** The app still runs: sign-in is skipped, the map shows the venues in `constants/demo-data.ts`, and readings stay on the phone.
 
 ---
 
-## 🗺️ Maps and search
+## 🔥 Firebase setup
 
-|                 |                                                                                                      |
-| --------------- | ---------------------------------------------------------------------------------------------------- |
-| **Map**         | `react-native-maps` — Google Maps on Android, Apple Maps on iOS. Both work in Expo Go without a key. |
-| **Search**      | OpenStreetMap through Photon (`lib/osm-search.ts`). No key.                                          |
-| **Attribution** | Results are © OpenStreetMap contributors (ODbL). Keep the credit on screen and in the report.        |
+To run against your own Firebase project instead of ours:
 
-> ⚠️ Leaving Expo Go for a native Android build requires a Google Maps key in `app.json`, otherwise the map renders as a blank grey box.
+1. Create a project in the [Firebase console](https://console.firebase.google.com/) and add a **Web app**. Its config gives the six `EXPO_PUBLIC_FIREBASE_*` values for `.env`.
+2. **Firestore Database** → create a database (we use `australia-southeast1`).
+3. **Firestore → Rules** → paste the contents of [`firestore.rules`](firestore.rules) and publish.
+4. **Authentication → Sign-in method** → enable **Email/Password**.
+5. Load the demo venues and readings:
+
+   ```bash
+   npm run seed
+   ```
+
+   It writes `constants/demo-data.ts` under fixed ids, so it is safe to run again. It never deletes.
+
+The Firebase web config is public by design: access is controlled by the Firestore rules, not by hiding the keys.
 
 ---
 
-## 📋 TODO (Phase 3)
+## 🗄️ Data
 
-**Connect the core hardware**
+### Firestore collections
 
-- [ ] Wire the accelerometer into the ramp gradient screen
-- [ ] Wire the camera into the doorway width screen
-- [ ] Replace local data with a shared backend, and add real login
+**`venues/{venueId}`** — places on the map. Seeded venues use readable ids (`king-st-thai`); venues added from search use `osm-` plus the OpenStreetMap id, so the same place is never added twice.
 
-**Changes from our Think Aloud study**
+| Field        | Type                      | Notes                                                                                    |
+| ------------ | ------------------------- | ---------------------------------------------------------------------------------------- |
+| `name`       | string                    |                                                                                          |
+| `category`   | string                    | `Restaurant`, `Cafe`, `Shop`, `Community`, …                                             |
+| `address`    | string                    |                                                                                          |
+| `coordinate` | `{ latitude, longitude }` |                                                                                          |
+| `entrances`  | array                     | Seeded venues only: `{ id, name, location, doorwayWidthCm?, rampRatio?, confirmations }` |
 
-- [ ] List each entrance separately, with a description of where it is
-- [ ] Show a warning when a ramp is steeper than 1:14
-- [ ] Add a lift section (availability and internal dimensions)
+**`measurements/{measurementId}`** — one reading of one entrance. The id is generated on the phone, so a reading retried after a dropped connection is still one document.
+
+| Field            | Type                      | Notes                                        |
+| ---------------- | ------------------------- | -------------------------------------------- |
+| `venueKey`       | string                    | The venue's id                               |
+| `venueName`      | string                    |                                              |
+| `entranceName`   | string                    | Readings with the same name are one entrance |
+| `kind`           | `'ramp'` \| `'doorway'`   |                                              |
+| `rampRatio`      | string                    | Ramp only, e.g. `1:15`                       |
+| `degrees`        | number                    | Ramp only                                    |
+| `doorwayWidthCm` | number                    | Doorway only                                 |
+| `notes`          | string                    | Optional                                     |
+| `coordinate`     | `{ latitude, longitude }` | Where the phone was, if location was allowed |
+| `accuracyM`      | number                    | GPS accuracy in metres                       |
+| `createdAt`      | number                    | Milliseconds since epoch                     |
+| `createdBy`      | string                    | Firebase user id, if signed in               |
+
+**`users/{uid}`** — `{ saved: string[] }`, the ids of the venues a user has saved.
+
+### Rules (`firestore.rules`)
+
+| Collection     | Read       | Create | Update                    | Delete |
+| -------------- | ---------- | ------ | ------------------------- | ------ |
+| `venues`       | anyone     | anyone | anyone                    | no     |
+| `measurements` | anyone     | anyone | only an identical rewrite | no     |
+| `users/{uid}`  | owner only | owner  | owner                     | owner  |
+
+A reading cannot be edited or deleted once recorded. The identical rewrite is what lets an offline reading be retried.
+
+### On the phone (AsyncStorage)
+
+| Key                      | Holds                                                |
+| ------------------------ | ---------------------------------------------------- |
+| `clearance.measurements` | Readings waiting to be uploaded                      |
+| `clearance.saved`        | Saved venues when no account is signed in            |
+| `clearance.calibration`  | This phone's flat-surface reading, for ramp accuracy |
+
+---
+
+## 🧩 Key components
+
+### Screens (`app/`, file-based routing)
+
+| Route              | File                        | Purpose                                         |
+| ------------------ | --------------------------- | ----------------------------------------------- |
+| `/sign-in`         | `app/sign-in.tsx`           | Sign in or create an account                    |
+| `/` (Explore)      | `app/(tabs)/index.tsx`      | Map of venues and the preview card              |
+| `/favourites`      | `app/(tabs)/favourites.tsx` | Saved venues                                    |
+| `/settings`        | `app/(tabs)/settings.tsx`   | Account, offline queue, calibration             |
+| `/search`          | `app/search.tsx`            | Search measured venues and OpenStreetMap places |
+| `/venue/[id]`      | `app/venue/[id].tsx`        | A venue's entrances and readings                |
+| `/measure`         | `app/measure/index.tsx`     | Choose ramp or doorway                          |
+| `/measure/ramp`    | `app/measure/ramp.tsx`      | Live ramp reading from the accelerometer        |
+| `/measure/doorway` | `app/measure/doorway.tsx`   | Doorway width (simulated)                       |
+| `/review`          | `app/review.tsx`            | Name the entrance, attach the position, save    |
+
+`app/(tabs)/_layout.tsx` sends signed-out users to `/sign-in`.
+
+### Logic (`lib/`, `hooks/`)
+
+| Module                       | Responsibility                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `lib/firebase.ts`            | Initialises Firebase from `.env`; `db` is `null` without a config                  |
+| `lib/auth.ts`                | Sign-in, registration, sign-out and the `useSession` hook                          |
+| `lib/venues.ts`              | Reads venues, adds new ones, counts entrances and confirmations, the verified rule |
+| `lib/measurements.ts`        | Saves readings, the offline queue and its upload, per-venue and all-venue reads    |
+| `lib/saved.ts`               | Saved venues, on the account or the phone                                          |
+| `lib/standards.ts`           | The 1:14 ramp rule and its plain-language verdict                                  |
+| `lib/calibration.ts`         | Stores this phone's flat-surface reading                                           |
+| `lib/osm-search.ts`          | Place search over OpenStreetMap (Photon)                                           |
+| `hooks/use-ramp-gradient.ts` | Accelerometer sampling: averages 2 s at 10 Hz and holds the value once it settles  |
+| `hooks/use-user-location.ts` | Location permission, the current position and distances                            |
+| `hooks/use-place-search.ts`  | Debounced search as the user types                                                 |
+
+### UI (`components/`, `constants/`)
+
+| File                           | Contents                                                          |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `components/ui.tsx`            | `AppButton`, `Field`, `Card`, `Pill`, `BrandMark`                 |
+| `components/screen.tsx`        | Screen wrapper: safe area, title, spacing                         |
+| `components/venue-map.tsx`     | Map with venue pins (`venue-map.web.tsx` shows a list on the web) |
+| `components/venue-preview.tsx` | The card under the map                                            |
+| `constants/theme.ts`           | Light and dark colour tokens, spacing                             |
+| `constants/demo-data.ts`       | Seed venues and readings                                          |
+
+### How a reading becomes data
+
+1. **Measure.** The ramp screen averages the accelerometer for two seconds and holds the reading once it settles. A calibrated phone is measured from its own flat reading, which cancels the camera bump.
+2. **Review.** The user names the entrance — tapping one already recorded at the venue — and the phone's position is attached.
+3. **Save.** The reading is written to Firestore. If that fails within 8 seconds it is kept on the phone and uploaded the next time a venue or Settings screen loads. The first reading of a place found through search also creates its venue.
+4. **Count.** On the venue screen, readings join the entrance with the same name. Its confirmations are the seeded count plus those readings, and two confirmations mark the venue verified.
+
+---
+
+## 📚 Libraries
+
+| Library                                     | Used for                                          |
+| ------------------------------------------- | ------------------------------------------------- |
+| `expo` (SDK 57), `expo-router`              | App framework and file-based navigation           |
+| `react-native` 0.86, `react` 19             | UI                                                |
+| `expo-sensors`                              | Accelerometer for ramp gradient                   |
+| `expo-location`                             | Location permission and position                  |
+| `react-native-maps`                         | Map (Google Maps on Android, Apple Maps on iOS)   |
+| `firebase` 13                               | Firestore and Authentication                      |
+| `@react-native-async-storage/async-storage` | Offline queue, saved venues, calibration, session |
+| `expo-constants`                            | App version shown in Settings                     |
+| `@expo/vector-icons`                        | Icons (Ionicons)                                  |
+| TypeScript, ESLint, Prettier, Husky         | Type checking, linting, formatting on commit      |
+
+**Services:** Firebase (Firestore, Authentication) · OpenStreetMap through [Photon](https://photon.komoot.io) for search, no key needed. Search results are © OpenStreetMap contributors (ODbL).
+
+---
+
+## 📋 TODO
+
+- [ ] Measure doorway width with the camera (AR), replacing the fixed value
 - [ ] Let users enter their chair width and label doorways as _fits_ / _too narrow_
-- [ ] Attach an optional photo to each measurement
-- [ ] Declutter the measurement screen (remove the favourites control)
+- [ ] Add a lift section (availability and internal dimensions)
+- [ ] Attach an optional photo to a reading
 
 ---
 
 ## 🧱 Current challenges
 
-- **Venues added in the app need a connection to be seen.** Venues and readings live in Firestore, and measuring a place found through search adds it as a venue. Offline, the map falls back to the seeded list in `constants/demo-data.ts`, so a venue added in the app is missing from it until the connection returns; its readings are kept on the phone and upload then. Next: keep the last venue list on the phone.
-- **Expo Go limits.** The accelerometer runs in Expo Go, but AR and background location need a custom native module and so a development build. We have stayed on Expo Go so the whole team can test instantly. Next: decide whether AR doorway measurement is worth the switch.
-- **Google Maps on iOS** is one of those, so iOS shows Apple Maps instead. Acceptable for now; revisit if the two look too different to demo.
-- **Web build.** `react-native-maps` is native-only, so the web version shows a venue list instead of the map. Next: decide whether web is in scope at all.
-- **Doorway width is not measured.** It still returns a fixed value: estimating width from the camera needs a reference scale we do not have. Next: enter it by hand, and keep AR for a development build.
-- **Ramp readings depend on calibration.** A camera bump shifts a reading by a degree or two, which matters at 1:14. Settings corrects it per handset, but an uncalibrated phone reads high.
-
----
-
-## 🗂️ Project structure
-
-```
-app/            screens (file-based routing: a file here becomes a route)
-components/     shared UI: Screen, themed text, venue map
-constants/      theme.ts (colours, Space, Type) · map.ts (region, zoom)
-hooks/          colour scheme, themed colour, user location, place search, ramp gradient
-lib/            osm-search.ts · standards.ts (1:14 rule) · firebase.ts · measurements.ts · calibration.ts
-types/          shared types, imported as `@/types`
-assets/brand/   logo.svg, the source for the app icons
-```
-
-**Built with:** Expo SDK 57 · expo-router · TypeScript (strict) · light/dark theming · ESLint + Prettier
+- **Doorway width needs AR.** Measuring a width from the camera needs depth or a reference scale. AR libraries need a development build rather than Expo Go, which the whole team uses for testing.
+- **Entrance names are free text.** Readings only add up when they use the same name. Review offers the names already recorded at the venue, but a new spelling still starts a new entrance.
 
 ---
 
 ## 🛠️ Scripts
 
-| Command              | What it does                                 |
-| -------------------- | -------------------------------------------- |
-| `npm start`          | Run the app                                  |
-| `npm run typecheck`  | TypeScript check, no emit                    |
-| `npm run lint`       | ESLint                                       |
-| `npm run format`     | Prettier over the repo                       |
-| `npm run doctor`     | Check the project against Expo's diagnostics |
-| `npm run deps:check` | Check dependency versions against the SDK    |
+| Command              | What it does                                    |
+| -------------------- | ----------------------------------------------- |
+| `npm start`          | Run the app                                     |
+| `npm run seed`       | Write the demo venues and readings to Firestore |
+| `npm run typecheck`  | TypeScript check, no emit                       |
+| `npm run lint`       | ESLint                                          |
+| `npm run format`     | Prettier over the repo                          |
+| `npm run doctor`     | Check the project against Expo's diagnostics    |
+| `npm run deps:check` | Check dependency versions against the SDK       |
 
 `npm install` also installs git hooks, so **Prettier runs on every commit**. If a commit reformats your file, that's the hook, not a conflict.
 
@@ -131,32 +266,12 @@ assets/brand/   logo.svg, the source for the app icons
 
 ## 👩‍💻 Contributing
 
-**Screens** are plain functions in `app/`. The filename is the route.
-
-```tsx
-import { Screen } from '@/components/screen';
-
-export default function Venue() {
-  return (
-    <Screen title="Venue" summary="Entrances are listed separately.">
-      {/* screen content */}
-    </Screen>
-  );
-}
-```
-
-- `Screen` handles the safe area, title and spacing.
-- Set `accessibilityRole` and `accessibilityLabel` on anything interactive. This is an accessibility app, so we hold ourselves to it.
-- Use theme tokens from `constants/theme.ts` (`primary`, `surface`, `muted`, `border`, `danger`, `success`, plus `Space` and `Type`) instead of raw values.
-- Read colours through `useThemeColor` so screens work in light and dark mode.
-- Type sizes are intentionally unscaled, so the system font size setting still applies.
-- Shared types go in `types/index.ts` (empty on purpose; see the note in the file).
-
-**Conventions**
-
-- One branch per piece of work, then a pull request: `feature/map-screen`
-- Prettier runs on save and on commit. Don't fight it.
-- Never commit `.env`, API keys, `node_modules`, or build output.
+- One branch per piece of work, then a pull request: `feature/chair-width`.
+- Screens are plain functions in `app/`; the filename is the route. Wrap content in `Screen` for the safe area and title.
+- Set `accessibilityRole` and `accessibilityLabel` on anything interactive, keep touch targets at least 44 px, and never signal pass or fail by colour alone. This is an accessibility app.
+- Use the theme tokens in `constants/theme.ts` through `useThemeColor`, not raw colours, so screens work in light and dark mode.
+- Shared types go in `types/index.ts`.
+- Never commit `.env`, keys, `node_modules` or build output.
 
 ---
 
