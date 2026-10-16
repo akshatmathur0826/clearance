@@ -1,8 +1,14 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { LogBox } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+
+// Firestore logs every failed connection attempt while offline, which the app
+// already handles. Kept out of the on-screen overlay, where it covers the
+// bottom of the screen; it still prints to the terminal.
+LogBox.ignoreLogs(['@firebase/firestore']);
 
 /** Expo Router's navigation theme, filled in from our own tokens. */
 function navigationTheme(scheme: 'light' | 'dark') {

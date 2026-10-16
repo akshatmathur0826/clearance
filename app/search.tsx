@@ -74,7 +74,8 @@ export default function Search() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            onPress={() => router.back()}>
+            onPress={() => router.back()}
+            style={styles.back}>
             <Ionicons name="arrow-back" size={25} color={primary} />
           </Pressable>
           <View style={[styles.search, { backgroundColor: surface, borderColor: border }]}>
@@ -221,7 +222,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Space.md,
     gap: Space.sm,
   },
-  input: { flex: 1, fontSize: 16 },
+  // Fills the bar's height, so the whole bar takes a tap.
+  input: { flex: 1, alignSelf: 'stretch', fontSize: 16 },
+  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 },
   list: { gap: Space.md, paddingBottom: Space.xl },
   sectionHeading: {
     flexDirection: 'row',

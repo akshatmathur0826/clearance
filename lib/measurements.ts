@@ -116,6 +116,9 @@ async function share(measurement: Measurement): Promise<void> {
  */
 export async function flushPending(): Promise<number> {
   let waiting = await readAll();
+  // Show the count before trying: offline, each attempt waits out the timeout.
+  waitingCount = waiting.length;
+  emit();
 
   if (db) {
     for (const measurement of [...waiting]) {

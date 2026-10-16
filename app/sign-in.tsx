@@ -126,6 +126,7 @@ export default function Login() {
 
             <Pressable
               accessibilityRole="button"
+              style={styles.swapButton}
               onPress={() => {
                 setRegistering((value) => !value);
                 setSubmitted(false);
@@ -158,7 +159,8 @@ const styles = StyleSheet.create({
   tagline: { fontSize: 17, textAlign: 'center' },
   form: { gap: Space.md },
   welcome: { gap: Space.xs, marginBottom: Space.xs },
-  eye: { padding: 8 },
+  eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   failure: { textAlign: 'center' },
   swap: { fontWeight: '700', textAlign: 'center' },
+  swapButton: { minHeight: 44, justifyContent: 'center' },
 });

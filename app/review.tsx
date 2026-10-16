@@ -159,7 +159,8 @@ export default function ReviewMeasurement() {
                       color={verdict.ok ? success : danger}
                     />
                     <View style={styles.verdictCopy}>
-                      <ThemedText style={{ color: verdict.ok ? success : danger }}>
+                      <ThemedText
+                        style={[styles.verdictTitle, { color: verdict.ok ? success : danger }]}>
                         {verdict.summary}
                       </ThemedText>
                       <ThemedText tone="muted">{verdict.detail}</ThemedText>
@@ -290,6 +291,8 @@ const styles = StyleSheet.create({
   },
   verdict: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xs },
   verdictCopy: { flex: 1 },
+  // Matches the 20px icon, so the first line centres on it.
+  verdictTitle: { lineHeight: 20 },
   resultCopy: { flex: 1, gap: 3 },
   location: {
     flexDirection: 'row',

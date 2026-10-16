@@ -112,7 +112,8 @@ export default function VenueDetails() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={saved ? 'Remove from saved' : 'Save venue'}
-              onPress={() => void toggleSaved(venue.id)}>
+              onPress={() => void toggleSaved(venue.id)}
+              style={styles.headerButton}>
               <Ionicons name={saved ? 'heart' : 'heart-outline'} size={25} color={primary} />
             </Pressable>
           }
@@ -166,7 +167,7 @@ export default function VenueDetails() {
                   <View style={[styles.smallIcon, { backgroundColor: primary + '15' }]}>
                     <Ionicons name="enter-outline" size={20} color={primary} />
                   </View>
-                  <View>
+                  <View style={styles.cardCopy}>
                     <ThemedText type="heading">{entrance.name}</ThemedText>
                     <ThemedText tone="muted" style={styles.small}>
                       {entrance.location}
@@ -279,6 +280,14 @@ const styles = StyleSheet.create({
   // Under the value: past the 18px icon and its gap.
   readingNote: { marginLeft: 18 + Space.sm },
   cardCopy: { flex: 1 },
+  // A 44px touch target, nudged so the icon keeps its place at the edge.
+  headerButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -10,
+  },
   safe: { flex: 1 },
   body: { flex: 1, paddingHorizontal: Space.lg },
   content: { gap: Space.md, paddingVertical: Space.md },
@@ -299,8 +308,11 @@ const styles = StyleSheet.create({
   },
   // Matches the 20px icon, so the first line centres on it.
   noticeText: { flex: 1, fontSize: 13, lineHeight: 20 },
+  // Both rows wrap, so on a narrow phone the badge drops below rather than
+  // squeezing the title.
   sectionHeading: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
     gap: Space.sm,
@@ -308,11 +320,19 @@ const styles = StyleSheet.create({
   small: { fontSize: 12 },
   cardTop: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: Space.sm,
   },
-  cardTitle: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, flex: 1 },
+  cardTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.sm,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 170,
+  },
   smallIcon: {
     width: 38,
     height: 38,
