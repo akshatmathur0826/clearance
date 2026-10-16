@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 
 import { Screen } from '@/components/screen';
@@ -10,6 +10,7 @@ import { Space } from '@/constants/theme';
 import { readGravity } from '@/hooks/use-ramp-gradient';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { clearCalibration, setCalibration, useCalibration } from '@/lib/calibration';
+import { useWaitingUploads } from '@/lib/measurements';
 
 function Row({
   icon,
@@ -40,8 +41,8 @@ function Row({
 }
 
 export default function Settings() {
-  const [offline, setOffline] = useState(true);
   const [calibrating, setCalibrating] = useState(false);
+  const waiting = useWaitingUploads();
   const calibration = useCalibration();
   const primary = useThemeColor({}, 'primary');
 
@@ -84,15 +85,27 @@ export default function Settings() {
         Preferences
       </ThemedText>
       <Card>
+        {/* Readings taken without a connection are kept here and uploaded on
+            the next screen that loads them, so this row is the only place the
+            queue is visible. */}
         <View style={styles.row}>
-          <Ionicons name="cloud-offline-outline" size={22} color={primary} />
+          <Ionicons
+            name={waiting ? 'cloud-offline-outline' : 'cloud-done-outline'}
+            size={22}
+            color={primary}
+          />
           <View style={styles.rowCopy}>
-            <ThemedText style={styles.rowTitle}>Save readings offline</ThemedText>
+            <ThemedText style={styles.rowTitle}>
+              {waiting
+                ? `${waiting} reading${waiting > 1 ? 's' : ''} waiting on this phone`
+                : 'Everything you measured is shared'}
+            </ThemedText>
             <ThemedText tone="muted" style={styles.subtitle}>
-              Sync when a connection returns
+              {waiting
+                ? 'They upload on their own once a connection returns.'
+                : 'Readings taken offline upload as soon as you are back on.'}
             </ThemedText>
           </View>
-          <Switch value={offline} onValueChange={setOffline} trackColor={{ true: primary }} />
         </View>
         <View style={styles.separator} />
         <Row

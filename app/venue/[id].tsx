@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -40,114 +40,114 @@ export default function VenueDetails() {
             </Pressable>
           }
         />
-        <View style={styles.hero}>
-          <View style={[styles.venueIcon, { backgroundColor: primary + '15' }]}>
-            <Ionicons name={categoryIcon(venue.category)} size={30} color={primary} />
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <View style={styles.hero}>
+            <View style={[styles.venueIcon, { backgroundColor: primary + '15' }]}>
+              <Ionicons name={categoryIcon(venue.category)} size={30} color={primary} />
+            </View>
+            <View style={styles.heroCopy}>
+              <ThemedText type="title">{venue.name}</ThemedText>
+              <ThemedText tone="muted">
+                {[venue.category, distanceTo(venue.coordinate)].filter(Boolean).join(' · ')}
+              </ThemedText>
+              <ThemedText tone="muted">{venue.address}</ThemedText>
+            </View>
           </View>
-          <View style={styles.heroCopy}>
-            <ThemedText type="title">{venue.name}</ThemedText>
-            <ThemedText tone="muted">
-              {[venue.category, distanceTo(venue.coordinate)].filter(Boolean).join(' · ')}
-            </ThemedText>
-            <ThemedText tone="muted">{venue.address}</ThemedText>
-          </View>
-        </View>
-        <View style={styles.notice}>
-          <Ionicons name="information-circle-outline" size={20} color={primary} />
-          <ThemedText style={styles.noticeText}>
-            Measurements describe each entrance separately so you can choose the route that suits
-            you.
-          </ThemedText>
-        </View>
-        <View style={styles.sectionHeading}>
-          <View>
-            <ThemedText type="heading">Entrances</ThemedText>
-            <ThemedText tone="muted" style={styles.small}>
-              {venue.entrances.length + contributed.length
-                ? `${venue.entrances.length + contributed.length} recorded at this venue`
-                : 'Nothing recorded at this venue yet'}
+          <View style={styles.notice}>
+            <Ionicons name="information-circle-outline" size={20} color={primary} />
+            <ThemedText style={styles.noticeText}>
+              Measurements describe each entrance separately so you can choose the route that suits
+              you.
             </ThemedText>
           </View>
-          {isVerified(venue) ? (
-            <Pill label="Community verified" icon="checkmark-circle" tone="success" />
+          <View style={styles.sectionHeading}>
+            <View>
+              <ThemedText type="heading">Entrances</ThemedText>
+              <ThemedText tone="muted" style={styles.small}>
+                {venue.entrances.length + contributed.length
+                  ? `${venue.entrances.length + contributed.length} recorded at this venue`
+                  : 'Nothing recorded at this venue yet'}
+              </ThemedText>
+            </View>
+            {isVerified(venue) ? (
+              <Pill label="Community verified" icon="checkmark-circle" tone="success" />
+            ) : null}
+          </View>
+          {!venue.entrances.length && !contributed.length ? (
+            <Card style={styles.emptyCard}>
+              <Ionicons name="clipboard-outline" size={26} color={primary} />
+              <ThemedText tone="muted" style={styles.emptyText}>
+                No entrance has been measured here. Adding one helps the next person decide whether
+                the trip is worth making.
+              </ThemedText>
+            </Card>
           ) : null}
-        </View>
-        {!venue.entrances.length && !contributed.length ? (
-          <Card style={styles.emptyCard}>
-            <Ionicons name="clipboard-outline" size={26} color={primary} />
-            <ThemedText tone="muted" style={styles.emptyText}>
-              No entrance has been measured here. Adding one helps the next person decide whether
-              the trip is worth making.
-            </ThemedText>
-          </Card>
-        ) : null}
-        {venue.entrances.map((entrance) => (
-          <Card key={entrance.id}>
-            <View style={styles.cardTop}>
-              <View style={styles.cardTitle}>
-                <View style={[styles.smallIcon, { backgroundColor: primary + '15' }]}>
-                  <Ionicons name="enter-outline" size={20} color={primary} />
+          {venue.entrances.map((entrance) => (
+            <Card key={entrance.id}>
+              <View style={styles.cardTop}>
+                <View style={styles.cardTitle}>
+                  <View style={[styles.smallIcon, { backgroundColor: primary + '15' }]}>
+                    <Ionicons name="enter-outline" size={20} color={primary} />
+                  </View>
+                  <View>
+                    <ThemedText type="heading">{entrance.name}</ThemedText>
+                    <ThemedText tone="muted" style={styles.small}>
+                      {entrance.location}
+                    </ThemedText>
+                  </View>
                 </View>
-                <View>
-                  <ThemedText type="heading">{entrance.name}</ThemedText>
-                  <ThemedText tone="muted" style={styles.small}>
-                    {entrance.location}
-                  </ThemedText>
-                </View>
+                <Pill
+                  label={`${confirmationsFor(entrance, contributed)} confirmed`}
+                  icon="people-outline"
+                  tone="success"
+                />
               </View>
-              <Pill
-                label={`${confirmationsFor(entrance, contributed)} confirmed`}
-                icon="people-outline"
-                tone="success"
-              />
-            </View>
-            {(() => {
-              const verdict = entrance.rampRatio ? rampVerdict(entrance.rampRatio) : null;
-              if (!verdict) return null;
-              const tone = verdict.ok ? success : danger;
-              return (
-                <View style={[styles.banner, { backgroundColor: tone + '15' }]}>
-                  <Ionicons
-                    name={verdict.ok ? 'checkmark-circle' : 'alert-circle'}
-                    size={20}
-                    color={tone}
-                  />
-                  <View style={styles.bannerCopy}>
-                    <ThemedText style={{ color: tone }}>{verdict.summary}</ThemedText>
-                    <ThemedText tone="muted" style={styles.small}>
-                      {verdict.detail}
-                    </ThemedText>
+              {(() => {
+                const verdict = entrance.rampRatio ? rampVerdict(entrance.rampRatio) : null;
+                if (!verdict) return null;
+                const tone = verdict.ok ? success : danger;
+                return (
+                  <View style={[styles.banner, { backgroundColor: tone + '15' }]}>
+                    <Ionicons
+                      name={verdict.ok ? 'checkmark-circle' : 'alert-circle'}
+                      size={20}
+                      color={tone}
+                    />
+                    <View style={styles.bannerCopy}>
+                      <ThemedText style={{ color: tone }}>{verdict.summary}</ThemedText>
+                      <ThemedText tone="muted" style={styles.small}>
+                        {verdict.detail}
+                      </ThemedText>
+                    </View>
                   </View>
-                </View>
-              );
-            })()}
-            <View style={styles.measurements}>
-              {entrance.doorwayWidthCm ? (
-                <View style={styles.measurement}>
-                  <Ionicons name="resize-outline" size={20} color={primary} />
-                  <View>
-                    <ThemedText tone="muted" style={styles.small}>
-                      Doorway width
-                    </ThemedText>
-                    <ThemedText style={styles.value}>{entrance.doorwayWidthCm} cm</ThemedText>
+                );
+              })()}
+              <View style={styles.measurements}>
+                {entrance.doorwayWidthCm ? (
+                  <View style={styles.measurement}>
+                    <Ionicons name="resize-outline" size={20} color={primary} />
+                    <View>
+                      <ThemedText tone="muted" style={styles.small}>
+                        Doorway width
+                      </ThemedText>
+                      <ThemedText style={styles.value}>{entrance.doorwayWidthCm} cm</ThemedText>
+                    </View>
                   </View>
-                </View>
-              ) : null}
-              {entrance.rampRatio ? (
-                <View style={styles.measurement}>
-                  <Ionicons name="trending-up-outline" size={20} color={primary} />
-                  <View>
-                    <ThemedText tone="muted" style={styles.small}>
-                      Ramp gradient
-                    </ThemedText>
-                    <ThemedText style={styles.value}>{entrance.rampRatio}</ThemedText>
+                ) : null}
+                {entrance.rampRatio ? (
+                  <View style={styles.measurement}>
+                    <Ionicons name="trending-up-outline" size={20} color={primary} />
+                    <View>
+                      <ThemedText tone="muted" style={styles.small}>
+                        Ramp gradient
+                      </ThemedText>
+                      <ThemedText style={styles.value}>{entrance.rampRatio}</ThemedText>
+                    </View>
                   </View>
-                </View>
-              ) : null}
-            </View>
-          </Card>
-        ))}
-        <View style={[styles.footer, { borderTopColor: border }]}>
+                ) : null}
+              </View>
+            </Card>
+          ))}
           {contributed.map((reading) => {
             const verdict = reading.rampRatio ? rampVerdict(reading.rampRatio) : null;
             const tone = verdict ? (verdict.ok ? success : danger) : primary;
@@ -165,7 +165,10 @@ export default function VenueDetails() {
                       </ThemedText>
                     </View>
                   </View>
-                  <Pill label="Just measured" icon="sparkles-outline" />
+                  <Pill
+                    label={reading.pending ? 'On this phone' : 'Just measured'}
+                    icon={reading.pending ? 'cloud-offline-outline' : 'sparkles-outline'}
+                  />
                 </View>
                 <View style={styles.measurements}>
                   <View style={styles.measurement}>
@@ -190,6 +193,8 @@ export default function VenueDetails() {
               </Card>
             );
           })}
+        </ScrollView>
+        <View style={[styles.footer, { borderTopColor: border }]}>
           <AppButton
             label="Add entrance or measurement"
             icon="add-circle-outline"
@@ -208,7 +213,8 @@ export default function VenueDetails() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  body: { flex: 1, paddingHorizontal: Space.lg, gap: Space.md },
+  body: { flex: 1, paddingHorizontal: Space.lg },
+  content: { gap: Space.md, paddingVertical: Space.md },
   hero: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   venueIcon: {
     width: 58,
@@ -260,5 +266,5 @@ const styles = StyleSheet.create({
   value: { fontSize: 17, fontWeight: '800' },
   emptyCard: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   emptyText: { flex: 1, fontSize: 14 },
-  footer: { marginTop: 'auto', borderTopWidth: 1, paddingVertical: Space.md },
+  footer: { borderTopWidth: 1, paddingVertical: Space.md },
 });

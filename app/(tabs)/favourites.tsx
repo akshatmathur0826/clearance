@@ -27,7 +27,7 @@ export default function Favourites() {
               <ThemedText tone="muted">{venue.address}</ThemedText>
               <View style={styles.tags}>
                 <Pill
-                  label={`${venue.entrances.length} entrance${venue.entrances.length > 1 ? 's' : ''}`}
+                  label={`${venue.entrances.length} entrance${venue.entrances.length === 1 ? '' : 's'}`}
                   icon="enter-outline"
                 />
                 {isVerified(venue) ? (
