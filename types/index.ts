@@ -4,7 +4,6 @@ export type Entrance = {
   location: string;
   doorwayWidthCm?: number;
   rampRatio?: string;
-  stepHeightCm?: number;
   confirmations: number;
 };
 
@@ -19,8 +18,6 @@ export type Venue = {
   name: string;
   category: string;
   address: string;
-  distance: string;
-  verified: boolean;
   /** Where the venue's pin is dropped. */
   coordinate: Coordinate;
   entrances: Entrance[];
@@ -38,11 +35,4 @@ export type PlaceResult = {
   address: string;
   category?: string;
   coordinate: Coordinate;
-  /** Google's own yes/no flags. Coarse on purpose — see the note in lib/places.ts. */
-  wheelchair?: {
-    entrance?: boolean;
-    restroom?: boolean;
-    parking?: boolean;
-    seating?: boolean;
-  };
 };

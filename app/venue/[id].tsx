@@ -7,18 +7,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { TopBar } from '@/components/top-bar';
 import { AppButton, Card, Pill } from '@/components/ui';
-import { getVenue } from '@/constants/demo-data';
 import { categoryIcon } from '@/constants/venues';
 import { Space } from '@/constants/theme';
+import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useMeasurements, venueKeyFor } from '@/lib/measurements';
+import { confirmationsFor, isVerified, useVenue } from '@/lib/venues';
 import { rampVerdict } from '@/lib/standards';
 
 export default function VenueDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const venue = getVenue(id);
+  const venue = useVenue(id);
   const contributed = useMeasurements(venueKeyFor(venue.name, venue.id));
   const [saved, setSaved] = useState(false);
+  const distanceTo = useDistance();
   const primary = useThemeColor({}, 'primary');
   const border = useThemeColor({}, 'border');
   const danger = useThemeColor({}, 'danger');
@@ -45,7 +47,7 @@ export default function VenueDetails() {
           <View style={styles.heroCopy}>
             <ThemedText type="title">{venue.name}</ThemedText>
             <ThemedText tone="muted">
-              {venue.category} · {venue.distance}
+              {[venue.category, distanceTo(venue.coordinate)].filter(Boolean).join(' · ')}
             </ThemedText>
             <ThemedText tone="muted">{venue.address}</ThemedText>
           </View>
@@ -66,7 +68,7 @@ export default function VenueDetails() {
                 : 'Nothing recorded at this venue yet'}
             </ThemedText>
           </View>
-          {venue.verified ? (
+          {isVerified(venue) ? (
             <Pill label="Community verified" icon="checkmark-circle" tone="success" />
           ) : null}
         </View>
@@ -94,7 +96,7 @@ export default function VenueDetails() {
                 </View>
               </View>
               <Pill
-                label={`${entrance.confirmations} confirmed`}
+                label={`${confirmationsFor(entrance, contributed)} confirmed`}
                 icon="people-outline"
                 tone="success"
               />
@@ -139,17 +141,6 @@ export default function VenueDetails() {
                       Ramp gradient
                     </ThemedText>
                     <ThemedText style={styles.value}>{entrance.rampRatio}</ThemedText>
-                  </View>
-                </View>
-              ) : null}
-              {entrance.stepHeightCm !== undefined ? (
-                <View style={styles.measurement}>
-                  <Ionicons name="swap-vertical-outline" size={20} color={primary} />
-                  <View>
-                    <ThemedText tone="muted" style={styles.small}>
-                      Step height
-                    </ThemedText>
-                    <ThemedText style={styles.value}>{entrance.stepHeightCm} cm</ThemedText>
                   </View>
                 </View>
               ) : null}

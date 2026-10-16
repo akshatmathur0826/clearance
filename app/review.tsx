@@ -69,13 +69,7 @@ export default function ReviewMeasurement() {
         <Card style={styles.resultCard}>
           <View style={[styles.resultIcon, { backgroundColor: primary + '15' }]}>
             <Ionicons
-              name={
-                kind.includes('Ramp')
-                  ? 'trending-up-outline'
-                  : kind.includes('Step')
-                    ? 'swap-vertical-outline'
-                    : 'resize-outline'
-              }
+              name={kind.includes('Ramp') ? 'trending-up-outline' : 'resize-outline'}
               size={27}
               color={primary}
             />

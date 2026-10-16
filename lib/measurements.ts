@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { addDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { db, sharingEnabled } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 
 export type Measurement = {
   id: string;
@@ -164,5 +164,3 @@ export function useMeasurements(venueKey: string): Measurement[] {
     () => EMPTY,
   );
 }
-
-export { sharingEnabled };

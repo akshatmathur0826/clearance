@@ -13,12 +13,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Card, Pill } from '@/components/ui';
-import { VENUES } from '@/constants/demo-data';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { usePlaceSearch } from '@/hooks/use-place-search';
-import { useUserLocation } from '@/hooks/use-user-location';
+import { useDistance, useUserLocation } from '@/hooks/use-user-location';
 import { DEFAULT_REGION } from '@/constants/map';
+import { isVerified, useVenues } from '@/lib/venues';
 
 export default function Search() {
   const [query, setQuery] = useState('');
@@ -28,23 +28,25 @@ export default function Search() {
   const muted = useThemeColor({}, 'muted');
   const primary = useThemeColor({}, 'primary');
 
+  const venues = useVenues();
+  const distanceTo = useDistance();
   const { coordinate } = useUserLocation();
   const near = coordinate ?? DEFAULT_REGION;
 
   // Venues we hold measurements for.
   const measured = useMemo(
     () =>
-      VENUES.filter((venue) =>
+      venues.filter((venue) =>
         `${venue.name} ${venue.address} ${venue.category}`
           .toLowerCase()
           .includes(query.toLowerCase()),
       ),
-    [query],
+    [query, venues],
   );
 
   // Everything else Google knows about, minus anything already measured.
   const { results, loading, error } = usePlaceSearch(query, near);
-  const measuredNames = new Set(VENUES.map((venue) => venue.name.toLowerCase()));
+  const measuredNames = new Set(venues.map((venue) => venue.name.toLowerCase()));
   const discovered = results.filter((place) => !measuredNames.has(place.name.toLowerCase()));
 
   const searching = query.trim().length > 0;
@@ -98,13 +100,13 @@ export default function Search() {
                 <View style={styles.resultCopy}>
                   <ThemedText type="heading">{venue.name}</ThemedText>
                   <ThemedText tone="muted">
-                    {venue.distance} · {venue.category}
+                    {[distanceTo(venue.coordinate), venue.category].filter(Boolean).join(' · ')}
                   </ThemedText>
                   <View style={styles.tags}>
                     <Pill
                       label={`${venue.entrances.length} entrance${venue.entrances.length > 1 ? 's' : ''}`}
                     />
-                    {venue.verified ? (
+                    {isVerified(venue) ? (
                       <Pill label="Verified" icon="checkmark-circle" tone="success" />
                     ) : (
                       <Pill label="Needs details" tone="muted" />

@@ -6,8 +6,6 @@ export const VENUES: Venue[] = [
     name: 'King Street Thai',
     category: 'Restaurant',
     address: '182 King Street, Newtown',
-    distance: '100 m',
-    verified: true,
     // Approximate street-level coordinates; replace once venues come from a backend.
     coordinate: { latitude: -33.8944, longitude: 151.1806 },
     entrances: [
@@ -16,7 +14,6 @@ export const VENUES: Venue[] = [
         name: 'Main entrance',
         location: 'King Street frontage',
         doorwayWidthCm: 91,
-        stepHeightCm: 2,
         confirmations: 3,
       },
       {
@@ -34,8 +31,6 @@ export const VENUES: Venue[] = [
     name: 'Newtown Library',
     category: 'Community',
     address: '8-10 Brown Street, Newtown',
-    distance: '350 m',
-    verified: true,
     coordinate: { latitude: -33.8968, longitude: 151.1786 },
     entrances: [
       {
@@ -53,15 +48,15 @@ export const VENUES: Venue[] = [
     name: 'Camperdown Corner Cafe',
     category: 'Cafe',
     address: '41 Australia Street, Camperdown',
-    distance: '800 m',
-    verified: false,
     coordinate: { latitude: -33.8929, longitude: 151.1772 },
     entrances: [
       {
         id: 'front',
         name: 'Front entrance',
         location: 'Australia Street',
-        stepHeightCm: 8,
+        // Narrower than the 850 mm AS 1428.1 asks for: the doorway case the
+        // warning has to catch, as the Erskineville ramp is for gradients.
+        doorwayWidthCm: 78,
         confirmations: 1,
       },
     ],
@@ -71,8 +66,6 @@ export const VENUES: Venue[] = [
     name: 'Enmore Road Bakery',
     category: 'Cafe',
     address: '74 Enmore Road, Enmore',
-    distance: '450 m',
-    verified: false,
     coordinate: { latitude: -33.8975, longitude: 151.1745 },
     // Nothing recorded yet — this is what an unmeasured venue looks like.
     entrances: [],
@@ -82,15 +75,13 @@ export const VENUES: Venue[] = [
     name: 'Station Street Pharmacy',
     category: 'Shop',
     address: '12 Station Street, Newtown',
-    distance: '220 m',
-    verified: false,
     coordinate: { latitude: -33.8955, longitude: 151.1815 },
     entrances: [
       {
         id: 'front',
         name: 'Front entrance',
         location: 'Station Street',
-        stepHeightCm: 14,
+        doorwayWidthCm: 88,
         confirmations: 1,
       },
     ],
@@ -100,8 +91,6 @@ export const VENUES: Venue[] = [
     name: 'Wilson Street Books',
     category: 'Shop',
     address: '3 Wilson Street, Newtown',
-    distance: '600 m',
-    verified: false,
     coordinate: { latitude: -33.8935, longitude: 151.183 },
     entrances: [],
   },
@@ -110,8 +99,6 @@ export const VENUES: Venue[] = [
     name: 'Erskineville Road Grocer',
     category: 'Shop',
     address: '55 Erskineville Road, Erskineville',
-    distance: '900 m',
-    verified: true,
     coordinate: { latitude: -33.9015, longitude: 151.1785 },
     entrances: [
       {
@@ -127,7 +114,3 @@ export const VENUES: Venue[] = [
     ],
   },
 ];
-
-export function getVenue(id?: string) {
-  return VENUES.find((venue) => venue.id === id) ?? VENUES[0];
-}

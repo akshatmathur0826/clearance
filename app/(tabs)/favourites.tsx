@@ -5,15 +5,16 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/screen';
 import { Card, Pill } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
-import { VENUES } from '@/constants/demo-data';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { isVerified, useVenues } from '@/lib/venues';
 
 export default function Favourites() {
+  const venues = useVenues();
   const primary = useThemeColor({}, 'primary');
   return (
     <Screen title="Saved venues" summary="Quick access to places you want to visit">
-      {VENUES.slice(0, 2).map((venue) => (
+      {venues.slice(0, 2).map((venue) => (
         <Pressable
           key={venue.id}
           onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.id } })}>
@@ -29,7 +30,7 @@ export default function Favourites() {
                   label={`${venue.entrances.length} entrance${venue.entrances.length > 1 ? 's' : ''}`}
                   icon="enter-outline"
                 />
-                {venue.verified ? (
+                {isVerified(venue) ? (
                   <Pill label="Verified data" icon="checkmark-circle" tone="success" />
                 ) : null}
               </View>

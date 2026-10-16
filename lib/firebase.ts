@@ -18,9 +18,9 @@ const config = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
-/** Whether this build has somewhere shared to write to. */
-export const sharingEnabled = Boolean(config.apiKey && config.projectId);
+/** Whether this build has a shared database to read from and write to. */
+export const backendEnabled = Boolean(config.apiKey && config.projectId);
 
-export const db: Firestore | null = sharingEnabled
+export const db: Firestore | null = backendEnabled
   ? getFirestore(getApps()[0] ?? initializeApp(config))
   : null;

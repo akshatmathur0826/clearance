@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Venues are the map everyone shares. The seed script writes them, and
+    // the app will add one the first time someone measures a place that is
+    // not listed yet. Deleting a venue would take its measurements off the
+    // map for everyone, so no client can.
+    match /venues/{venueId} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if false;
+    }
+
+    // Measurements are the point of the app, so anyone can read them and
+    // anyone can add one. A reading cannot be edited or deleted once it is
+    // recorded, so a contribution cannot be quietly changed later.
+    match /measurements/{measurementId} {
+      allow read: if true;
+      allow create: if true;
+      allow update, delete: if false;
+    }
+
+    // Nothing else is reachable from a client.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

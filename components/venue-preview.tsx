@@ -5,7 +5,9 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { AppButton, Card, Pill } from '@/components/ui';
 import { Space } from '@/constants/theme';
+import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { isVerified } from '@/lib/venues';
 import type { Venue } from '@/types';
 
 /** The headline numbers, taken across all of a venue's entrances. */
@@ -29,6 +31,7 @@ function summarise(venue: Venue) {
  * have not established.
  */
 export function VenuePreview({ venue }: { venue?: Venue }) {
+  const distanceTo = useDistance();
   const border = useThemeColor({}, 'border');
   const muted = useThemeColor({}, 'muted');
 
@@ -53,10 +56,10 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
         <View style={styles.previewCopy}>
           <ThemedText type="heading">{venue.name}</ThemedText>
           <ThemedText tone="muted">
-            {venue.distance} · {venue.category}
+            {[distanceTo(venue.coordinate), venue.category].filter(Boolean).join(' · ')}
           </ThemedText>
         </View>
-        {venue.verified ? (
+        {isVerified(venue) ? (
           <Pill label="Verified" icon="checkmark-circle" tone="success" />
         ) : (
           <Pill label={measured ? 'Needs confirming' : 'No data yet'} tone="muted" />
