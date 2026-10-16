@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,7 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { AppButton, BrandMark, Field } from '@/components/ui';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
-import { auth, register, resetPassword, signIn, useSession } from '@/lib/auth';
+import { auth, register, signIn, useSession } from '@/lib/auth';
 
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -53,18 +52,6 @@ export default function Login() {
     setLoading(false);
     // On success the session listener swaps this screen for the map.
     if (problem) setFailure(problem);
-  }
-
-  async function forgotPassword() {
-    if (!EMAIL.test(email)) {
-      setSubmitted(true);
-      return;
-    }
-    const problem = await resetPassword(email);
-    Alert.alert(
-      problem ? 'Could not send the email' : 'Check your inbox',
-      problem ?? `A link to set a new password is on its way to ${email.trim()}.`,
-    );
   }
 
   return (
@@ -106,35 +93,28 @@ export default function Login() {
               autoComplete="email"
               error={emailError}
             />
-            <View>
-              <Field
-                label="Password"
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Enter your password"
-                secureTextEntry={!showPassword}
-                autoComplete={registering ? 'new-password' : 'password'}
-                error={passwordError}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                onPress={() => setShowPassword((value) => !value)}
-                style={styles.eye}>
-                <Ionicons
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={21}
-                  color={muted}
-                />
-              </Pressable>
-            </View>
-            {registering ? null : (
-              <Pressable accessibilityRole="button" onPress={forgotPassword}>
-                <ThemedText tone="primary" style={styles.forgot}>
-                  Forgot password?
-                </ThemedText>
-              </Pressable>
-            )}
+            <Field
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Enter your password"
+              secureTextEntry={!showPassword}
+              autoComplete={registering ? 'new-password' : 'password'}
+              error={passwordError}
+              trailing={
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  onPress={() => setShowPassword((value) => !value)}
+                  style={styles.eye}>
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={21}
+                    color={muted}
+                  />
+                </Pressable>
+              }
+            />
             {failure ? (
               <ThemedText style={[styles.failure, { color: danger }]}>{failure}</ThemedText>
             ) : null}
@@ -179,8 +159,7 @@ const styles = StyleSheet.create({
   tagline: { fontSize: 17, textAlign: 'center' },
   form: { gap: Space.md },
   welcome: { gap: Space.xs, marginBottom: Space.xs },
-  eye: { position: 'absolute', right: 14, top: 39, padding: 8 },
-  forgot: { fontWeight: '700', alignSelf: 'flex-end' },
+  eye: { padding: 8 },
   failure: { textAlign: 'center' },
   swap: { fontWeight: '700', textAlign: 'center' },
 });

@@ -11,7 +11,7 @@ import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 export default function DoorwayMeasurement() {
-  const { venue = 'King Street Thai', venueId } = useLocalSearchParams<{
+  const { venue, venueId } = useLocalSearchParams<{
     venue?: string;
     venueId?: string;
   }>();
@@ -83,7 +83,7 @@ export default function DoorwayMeasurement() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#101713' },
+  safe: { flex: 1 },
   body: { flex: 1, paddingHorizontal: Space.lg, paddingBottom: Space.lg, gap: Space.md },
   camera: {
     flex: 1,
@@ -102,18 +102,23 @@ const styles = StyleSheet.create({
     borderColor: '#A8AAA5',
     backgroundColor: '#242B28',
   },
+  // The door handle, kept clear of the measuring line so it does not read as
+  // a mark on it.
   doorInner: {
     position: 'absolute',
-    top: '47%',
+    top: '60%',
     right: 15,
     width: 9,
     height: 9,
     borderRadius: 5,
     backgroundColor: '#D9A84F',
   },
+  // The line and both handles hang off the same 50% mark, offset by half their
+  // own height, so the line runs through the handles' centres at any card size.
   targetLine: {
     position: 'absolute',
-    top: '53%',
+    top: '50%',
+    marginTop: -1,
     left: '24%',
     width: '52%',
     height: 2,
@@ -121,7 +126,8 @@ const styles = StyleSheet.create({
   },
   target: {
     position: 'absolute',
-    top: '49%',
+    top: '50%',
+    marginTop: -18,
     width: 36,
     height: 36,
     borderRadius: 18,

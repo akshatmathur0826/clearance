@@ -9,6 +9,8 @@ export type UserLocation = {
   ready: boolean;
   granted: boolean;
   coordinate?: Coordinate;
+  /** How far off the fix may be, in metres, when the platform says. */
+  accuracy?: number;
 };
 
 /**
@@ -54,6 +56,7 @@ export function useUserLocation(): UserLocation {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
           },
+          accuracy: position.coords.accuracy ?? undefined,
         };
         setState(known);
       } catch {

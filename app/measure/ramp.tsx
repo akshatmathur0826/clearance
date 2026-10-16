@@ -12,7 +12,7 @@ import { useRampGradient } from '@/hooks/use-ramp-gradient';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 export default function RampMeasurement() {
-  const { venue = 'King Street Thai', venueId } = useLocalSearchParams<{
+  const { venue, venueId } = useLocalSearchParams<{
     venue?: string;
     venueId?: string;
   }>();

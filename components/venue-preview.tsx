@@ -7,6 +7,7 @@ import { AppButton, Card, Pill } from '@/components/ui';
 import { Space } from '@/constants/theme';
 import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { rampVerdict } from '@/lib/standards';
 import { isVerified } from '@/lib/venues';
 import type { Venue } from '@/types';
 
@@ -34,6 +35,7 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
   const distanceTo = useDistance();
   const border = useThemeColor({}, 'border');
   const muted = useThemeColor({}, 'muted');
+  const danger = useThemeColor({}, 'danger');
 
   if (!venue) {
     return (
@@ -49,6 +51,9 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
 
   const measured = venue.entrances.length > 0;
   const { doorway, ramp, entrances } = summarise(venue);
+  // Marked with an icon as well as colour, so it does not rest on telling red
+  // from green.
+  const tooSteep = rampVerdict(ramp)?.ok === false;
 
   return (
     <Card style={styles.preview}>
@@ -80,7 +85,16 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
               <ThemedText tone="muted" style={styles.metricLabel}>
                 Ramp
               </ThemedText>
-              <ThemedText style={styles.metricValue}>{ramp}</ThemedText>
+              <View style={styles.metricRow}>
+                {tooSteep ? <Ionicons name="alert-circle" size={16} color={danger} /> : null}
+                <ThemedText
+                  accessibilityLabel={
+                    tooSteep ? `${ramp}, too steep for most wheelchairs` : undefined
+                  }
+                  style={[styles.metricValue, tooSteep && { color: danger }]}>
+                  {ramp}
+                </ThemedText>
+              </View>
             </View>
             <View style={[styles.metricDivider, { backgroundColor: border }]} />
             <View>
@@ -126,6 +140,7 @@ const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   metricLabel: { fontSize: 12 },
   metricValue: { fontSize: 17, fontWeight: '700' },
+  metricRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metricDivider: { width: 1, height: 32 },
   empty: { fontSize: 14 },
 });

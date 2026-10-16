@@ -5,6 +5,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 import { auth } from '@/lib/auth';
 import { db } from '@/lib/firebase';
+import type { Coordinate } from '@/types';
 
 export type Measurement = {
   id: string;
@@ -20,6 +21,10 @@ export type Measurement = {
   createdAt: number;
   /** The account that recorded it, when one was signed in. */
   createdBy?: string;
+  /** Where the phone was when the reading was taken, if location was allowed. */
+  coordinate?: Coordinate;
+  /** How far off that position may be, in metres. */
+  accuracyM?: number;
   /** Still on this phone, waiting to be uploaded. Never stored or sent. */
   pending?: boolean;
 };

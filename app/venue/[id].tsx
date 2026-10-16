@@ -184,8 +184,15 @@ export default function VenueDetails() {
                     </View>
                   </View>
                   <Pill
-                    label={reading.pending ? 'On this phone' : 'Just measured'}
-                    icon={reading.pending ? 'cloud-offline-outline' : 'sparkles-outline'}
+                    label={
+                      reading.pending
+                        ? 'On this phone'
+                        : new Date(reading.createdAt).toLocaleDateString('en-AU', {
+                            day: 'numeric',
+                            month: 'short',
+                          })
+                    }
+                    icon={reading.pending ? 'cloud-offline-outline' : 'calendar-outline'}
                   />
                 </View>
                 <View style={styles.measurements}>

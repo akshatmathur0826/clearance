@@ -9,6 +9,7 @@ import { TopBar } from '@/components/top-bar';
 import { AppButton, Card, Field, Pill } from '@/components/ui';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { useUserLocation } from '@/hooks/use-user-location';
 import { addMeasurement, venueKeyFor } from '@/lib/measurements';
 import { rampVerdict } from '@/lib/standards';
 
@@ -19,12 +20,19 @@ export default function ReviewMeasurement() {
     kind?: string;
     value?: string;
   }>();
-  const venue = params.venue ?? 'King Street Thai';
-  const kind = params.kind ?? 'Doorway width';
-  const value = params.value ?? '91 cm';
-  const [entrance, setEntrance] = useState('Rear entrance');
-  const [notes, setNotes] = useState('Public entrance via the side lane.');
+  // No stand-ins. Opened without a venue (the measurement guide in Settings
+  // gets here that way) the reading has nowhere to go, so it cannot be saved;
+  // opened without a reading there is nothing to review.
+  const venue = params.venue ?? '';
+  const kind = params.kind ?? '';
+  const value = params.value ?? '';
+  // Both start empty. Readings count as confirmations of an entrance by its
+  // name, so a prefilled name would credit every unedited reading to an
+  // entrance that may not exist at this venue.
+  const [entrance, setEntrance] = useState('');
+  const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const location = useUserLocation();
   const primary = useThemeColor({}, 'primary');
   const danger = useThemeColor({}, 'danger');
   const success = useThemeColor({}, 'success');
@@ -43,6 +51,8 @@ export default function ReviewMeasurement() {
         rampRatio: isRamp ? value.split(' ')[0] : undefined,
         degrees: isRamp ? Number(/\(([\d.]+)°\)/.exec(value)?.[1]) || undefined : undefined,
         doorwayWidthCm: isRamp ? undefined : Number.parseInt(value, 10) || undefined,
+        coordinate: location.coordinate,
+        accuracyM: location.accuracy === undefined ? undefined : Math.round(location.accuracy),
       });
       Alert.alert(
         'Measurement saved',
@@ -56,6 +66,21 @@ export default function ReviewMeasurement() {
     } finally {
       setSaving(false);
     }
+  }
+
+  if (!kind || !value) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.body}>
+          <TopBar title="Review measurement" />
+          <Card>
+            <ThemedText tone="muted">
+              There is no reading to review. Measure a doorway or ramp first.
+            </ThemedText>
+          </Card>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -96,7 +121,13 @@ export default function ReviewMeasurement() {
             )}
           </View>
         </Card>
-        <Field label="Venue" value={venue} editable={false} />
+        <Field
+          label="Venue"
+          value={venue}
+          editable={false}
+          placeholder="No venue"
+          error={venue ? undefined : 'Start from a venue to save this reading.'}
+        />
         <Field
           label="Entrance name"
           value={entrance}
@@ -113,12 +144,26 @@ export default function ReviewMeasurement() {
         <View style={[styles.location, { backgroundColor: primary + '15' }]}>
           <Ionicons name="location-outline" size={21} color={primary} />
           <View style={styles.locationCopy}>
-            <ThemedText style={styles.locationTitle}>Location attached</ThemedText>
+            <ThemedText style={styles.locationTitle}>
+              {location.coordinate
+                ? 'Location attached'
+                : location.ready
+                  ? 'Location not attached'
+                  : 'Finding your location…'}
+            </ThemedText>
             <ThemedText tone="muted" style={styles.small}>
-              Newtown NSW · GPS placeholder
+              {location.coordinate
+                ? location.accuracy
+                  ? `From this phone's GPS, within about ${Math.round(location.accuracy)} m`
+                  : "From this phone's GPS"
+                : location.ready
+                  ? 'This phone could not give a location, so the reading is saved without one.'
+                  : 'The reading can be saved either way.'}
             </ThemedText>
           </View>
-          <Ionicons name="checkmark-circle" size={22} color={primary} />
+          {location.coordinate ? (
+            <Ionicons name="checkmark-circle" size={22} color={primary} />
+          ) : null}
         </View>
         <View style={styles.actions}>
           <AppButton
@@ -131,7 +176,7 @@ export default function ReviewMeasurement() {
             label="Save reading"
             icon="cloud-upload-outline"
             loading={saving}
-            disabled={!entrance.trim()}
+            disabled={!entrance.trim() || !venue}
             style={styles.action}
             onPress={save}
           />

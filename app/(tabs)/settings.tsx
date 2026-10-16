@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
@@ -151,7 +152,7 @@ export default function Settings() {
         <Row
           icon="information-circle-outline"
           title="About Clearance"
-          subtitle="Progress demo · version 0.1"
+          subtitle={`Version ${Constants.expoConfig?.version ?? ''}`}
           onPress={() =>
             Alert.alert(
               'Clearance',

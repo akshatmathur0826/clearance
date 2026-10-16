@@ -4,7 +4,6 @@ import {
   getAuth,
   initializeAuth,
   onAuthStateChanged,
-  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type Auth,
@@ -114,17 +113,6 @@ export async function register(email: string, password: string): Promise<string 
   if (!auth) return null;
   try {
     await createUserWithEmailAndPassword(auth, email.trim(), password);
-    return null;
-  } catch (error) {
-    return explain(error);
-  }
-}
-
-/** Resolves to null once the email is on its way, or to the message to show. */
-export async function resetPassword(email: string): Promise<string | null> {
-  if (!auth) return null;
-  try {
-    await sendPasswordResetEmail(auth, email.trim());
     return null;
   } catch (error) {
     return explain(error);

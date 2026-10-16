@@ -43,7 +43,7 @@ function MeasurementOption({
 }
 
 export default function ChooseMeasurement() {
-  const { venue = 'this venue', venueId } = useLocalSearchParams<{
+  const { venue, venueId } = useLocalSearchParams<{
     venue?: string;
     venueId?: string;
   }>();
@@ -55,7 +55,9 @@ export default function ChooseMeasurement() {
         <View style={styles.intro}>
           <ThemedText type="title">What are you measuring?</ThemedText>
           <ThemedText tone="muted">
-            Choose a feature at {venue}. This progress build uses a guided simulation.
+            {venue
+              ? `Choose what to measure at ${venue}.`
+              : 'Choose what to measure. To save a reading, start from a venue.'}
           </ThemedText>
         </View>
         <MeasurementOption

@@ -96,11 +96,18 @@ export function AppButton({
   );
 }
 
+/**
+ * A labelled text input.
+ *
+ * `trailing` sits inside the right edge, centred on the input itself rather
+ * than on the label-and-input block, so it stays put when an error appears.
+ */
 export function Field({
   label,
   error,
+  trailing,
   ...props
-}: TextInputProps & { label: string; error?: string }) {
+}: TextInputProps & { label: string; error?: string; trailing?: ReactNode }) {
   const text = useThemeColor({}, 'text');
   const surface = useThemeColor({}, 'surface');
   const border = useThemeColor({}, error ? 'danger' : 'border');
@@ -109,12 +116,19 @@ export function Field({
   return (
     <View style={styles.fieldWrap}>
       <ThemedText style={styles.fieldLabel}>{label}</ThemedText>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={muted}
-        style={[styles.field, { color: text, backgroundColor: surface, borderColor: border }]}
-        {...props}
-      />
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={muted}
+          style={[
+            styles.field,
+            trailing ? styles.fieldWithTrailing : null,
+            { color: text, backgroundColor: surface, borderColor: border },
+          ]}
+          {...props}
+        />
+        {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+      </View>
       {error ? (
         <ThemedText tone="danger" style={styles.error}>
           {error}
@@ -183,6 +197,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     fontSize: 16,
   },
+  fieldWithTrailing: { paddingRight: 52 },
+  trailing: { position: 'absolute', right: 6, top: 0, bottom: 0, justifyContent: 'center' },
   error: { fontSize: 13 },
   card: { borderRadius: 18, borderWidth: 1, padding: Space.md, gap: Space.sm },
   pill: {
