@@ -1,4 +1,4 @@
-import { getApps, initializeApp } from 'firebase/app';
+import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
 /**
@@ -21,6 +21,8 @@ const config = {
 /** Whether this build has a shared database to read from and write to. */
 export const backendEnabled = Boolean(config.apiKey && config.projectId);
 
-export const db: Firestore | null = backendEnabled
-  ? getFirestore(getApps()[0] ?? initializeApp(config))
+export const app: FirebaseApp | null = backendEnabled
+  ? (getApps()[0] ?? initializeApp(config))
   : null;
+
+export const db: Firestore | null = app ? getFirestore(app) : null;

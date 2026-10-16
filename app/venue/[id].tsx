@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +11,7 @@ import { Space } from '@/constants/theme';
 import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useMeasurements, venueKeyFor } from '@/lib/measurements';
+import { toggleSaved, useSaved } from '@/lib/saved';
 import { confirmationsFor, isVerified, useVenue } from '@/lib/venues';
 import { rampVerdict } from '@/lib/standards';
 
@@ -19,7 +19,7 @@ export default function VenueDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const venue = useVenue(id);
   const contributed = useMeasurements(venueKeyFor(venue.name, venue.id));
-  const [saved, setSaved] = useState(false);
+  const saved = useSaved().includes(venue.id);
   const distanceTo = useDistance();
   const primary = useThemeColor({}, 'primary');
   const border = useThemeColor({}, 'border');
@@ -35,7 +35,7 @@ export default function VenueDetails() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={saved ? 'Remove from saved' : 'Save venue'}
-              onPress={() => setSaved((value) => !value)}>
+              onPress={() => void toggleSaved(venue.id)}>
               <Ionicons name={saved ? 'heart' : 'heart-outline'} size={25} color={primary} />
             </Pressable>
           }

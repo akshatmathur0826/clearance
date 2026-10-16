@@ -10,6 +10,7 @@ import { Space } from '@/constants/theme';
 import { readGravity } from '@/hooks/use-ramp-gradient';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { clearCalibration, setCalibration, useCalibration } from '@/lib/calibration';
+import { auth, leave, useSession } from '@/lib/auth';
 import { useWaitingUploads } from '@/lib/measurements';
 
 function Row({
@@ -43,6 +44,7 @@ function Row({
 export default function Settings() {
   const [calibrating, setCalibrating] = useState(false);
   const waiting = useWaitingUploads();
+  const { account } = useSession();
   const calibration = useCalibration();
   const primary = useThemeColor({}, 'primary');
 
@@ -72,13 +74,17 @@ export default function Settings() {
     <Screen title="Settings" summary="Your profile and measurement preferences">
       <Card style={styles.profile}>
         <View style={[styles.avatar, { backgroundColor: primary }]}>
-          <ThemedText style={styles.initials}>KP</ThemedText>
+          <ThemedText style={styles.initials}>
+            {(account?.email ?? 'G').slice(0, 2).toUpperCase()}
+          </ThemedText>
         </View>
         <View style={styles.profileCopy}>
-          <ThemedText type="heading">Kshitij Potdar</ThemedText>
-          <ThemedText tone="muted">demo@clearance.app</ThemedText>
+          <ThemedText type="heading">{account ? 'Signed in' : 'Guest'}</ThemedText>
+          <ThemedText tone="muted">
+            {account?.email ?? 'No account on this build — readings are shared anonymously.'}
+          </ThemedText>
         </View>
-        <Ionicons name="checkmark-circle" size={24} color={primary} />
+        {account ? <Ionicons name="checkmark-circle" size={24} color={primary} /> : null}
       </Card>
 
       <ThemedText type="heading" style={styles.section}>
@@ -153,12 +159,14 @@ export default function Settings() {
           }
         />
       </Card>
-      <AppButton
-        label="Sign out"
-        icon="log-out-outline"
-        variant="secondary"
-        onPress={() => router.replace('/')}
-      />
+      {auth ? (
+        <AppButton
+          label="Sign out"
+          icon="log-out-outline"
+          variant="secondary"
+          onPress={() => void leave()}
+        />
+      ) : null}
     </Screen>
   );
 }

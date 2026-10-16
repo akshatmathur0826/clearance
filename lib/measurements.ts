@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { addDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { useCallback, useSyncExternalStore } from 'react';
 
+import { auth } from '@/lib/auth';
 import { db } from '@/lib/firebase';
 
 export type Measurement = {
@@ -17,6 +18,8 @@ export type Measurement = {
   degrees?: number;
   doorwayWidthCm?: number;
   createdAt: number;
+  /** The account that recorded it, when one was signed in. */
+  createdBy?: string;
   /** Still on this phone, waiting to be uploaded. Never stored or sent. */
   pending?: boolean;
 };
@@ -170,6 +173,7 @@ export async function addMeasurement(input: NewMeasurement): Promise<'shared' | 
     ...input,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: Date.now(),
+    createdBy: auth?.currentUser?.uid,
   };
   let destination: 'shared' | 'device' = 'device';
 

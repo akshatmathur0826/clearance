@@ -22,6 +22,12 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Each person's own saved venues. Readable and writable by that
+    // person alone: it is a list of places someone intends to go.
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
     // Nothing else is reachable from a client.
     match /{document=**} {
       allow read, write: if false;

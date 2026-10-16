@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
@@ -16,36 +16,55 @@ import { ThemedText } from '@/components/themed-text';
 import { AppButton, BrandMark, Field } from '@/components/ui';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { auth, register, resetPassword, signIn, useSession } from '@/lib/auth';
+
+const EMAIL = /^\S+@\S+\.\S+$/;
 
 export default function Login() {
+  const session = useSession();
+  const [registering, setRegistering] = useState(false);
   const [email, setEmail] = useState('demo@clearance.app');
   const [password, setPassword] = useState('demo1234');
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<string>();
   const [showPassword, setShowPassword] = useState(false);
   const background = useThemeColor({}, 'background');
+  const danger = useThemeColor({}, 'danger');
   const muted = useThemeColor({}, 'muted');
 
-  const emailError =
-    submitted && !/^\S+@\S+\.\S+$/.test(email) ? 'Enter a valid email address.' : undefined;
+  // A clone without Firebase configured has no accounts to sign in to, so it
+  // opens on the map instead of on a door it cannot unlock.
+  if (!auth || session.account) return <Redirect href="/(tabs)" />;
+  if (!session.ready)
+    return <SafeAreaView style={[styles.safe, { backgroundColor: background }]} />;
+
+  const emailError = submitted && !EMAIL.test(email) ? 'Enter a valid email address.' : undefined;
   const passwordError =
-    submitted && password.length < 6 ? 'Password must be at least 6 characters.' : undefined;
+    submitted && password.length < 6 ? 'Use a password of at least six characters.' : undefined;
 
-  function signIn() {
-    // Basic checks are enough for the progress demo.
+  async function submit() {
     setSubmitted(true);
-    if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 6) return;
+    setFailure(undefined);
+    if (!EMAIL.test(email) || password.length < 6) return;
 
-    // Small delay so the loading state is easy to see.
     setLoading(true);
-    setTimeout(() => router.replace('/(tabs)'), 450);
+    const problem = await (registering ? register(email, password) : signIn(email, password));
+    setLoading(false);
+    // On success the session listener swaps this screen for the map.
+    if (problem) setFailure(problem);
   }
 
-  function socialSignIn(provider: string) {
-    Alert.alert(`${provider} sign in`, 'Authentication is simulated for this progress demo.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Continue', onPress: () => router.replace('/(tabs)') },
-    ]);
+  async function forgotPassword() {
+    if (!EMAIL.test(email)) {
+      setSubmitted(true);
+      return;
+    }
+    const problem = await resetPassword(email);
+    Alert.alert(
+      problem ? 'Could not send the email' : 'Check your inbox',
+      problem ?? `A link to set a new password is on its way to ${email.trim()}.`,
+    );
   }
 
   return (
@@ -68,9 +87,13 @@ export default function Login() {
 
           <View style={styles.form}>
             <View style={styles.welcome}>
-              <ThemedText type="title">Welcome back</ThemedText>
+              <ThemedText type="title">
+                {registering ? 'Create an account' : 'Welcome back'}
+              </ThemedText>
               <ThemedText tone="muted">
-                Sign in to find and share measured accessibility details.
+                {registering
+                  ? 'Your readings are credited to you and your saved venues follow you between phones.'
+                  : 'Sign in to find and share measured accessibility details.'}
               </ThemedText>
             </View>
             <Field
@@ -90,7 +113,7 @@ export default function Login() {
                 onChangeText={setPassword}
                 placeholder="Enter your password"
                 secureTextEntry={!showPassword}
-                autoComplete="password"
+                autoComplete={registering ? 'new-password' : 'password'}
                 error={passwordError}
               />
               <Pressable
@@ -105,42 +128,34 @@ export default function Login() {
                 />
               </Pressable>
             </View>
+            {registering ? null : (
+              <Pressable accessibilityRole="button" onPress={forgotPassword}>
+                <ThemedText tone="primary" style={styles.forgot}>
+                  Forgot password?
+                </ThemedText>
+              </Pressable>
+            )}
+            {failure ? (
+              <ThemedText style={[styles.failure, { color: danger }]}>{failure}</ThemedText>
+            ) : null}
+            <AppButton
+              label={registering ? 'Create account' : 'Sign in'}
+              icon={registering ? 'person-add-outline' : 'log-in-outline'}
+              loading={loading}
+              onPress={submit}
+            />
+
             <Pressable
-              onPress={() =>
-                Alert.alert('Reset link sent', 'For the demo, no email is actually sent.')
-              }>
-              <ThemedText tone="primary" style={styles.forgot}>
-                Forgot password?
+              accessibilityRole="button"
+              onPress={() => {
+                setRegistering((value) => !value);
+                setSubmitted(false);
+                setFailure(undefined);
+              }}>
+              <ThemedText tone="primary" style={styles.swap}>
+                {registering ? 'I already have an account' : 'Create an account'}
               </ThemedText>
             </Pressable>
-            <AppButton label="Sign in" icon="log-in-outline" loading={loading} onPress={signIn} />
-
-            <View style={styles.divider}>
-              <View style={[styles.line, { backgroundColor: muted + '50' }]} />
-              <ThemedText tone="muted" style={styles.or}>
-                or continue with
-              </ThemedText>
-              <View style={[styles.line, { backgroundColor: muted + '50' }]} />
-            </View>
-            <View style={styles.socialRow}>
-              <AppButton
-                label="Google"
-                icon="logo-google"
-                variant="secondary"
-                onPress={() => socialSignIn('Google')}
-                style={styles.social}
-              />
-              <AppButton
-                label="Apple"
-                icon="logo-apple"
-                variant="secondary"
-                onPress={() => socialSignIn('Apple')}
-                style={styles.social}
-              />
-            </View>
-            <ThemedText tone="muted" style={styles.demoHint}>
-              Demo credentials are pre-filled.
-            </ThemedText>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -166,10 +181,6 @@ const styles = StyleSheet.create({
   welcome: { gap: Space.xs, marginBottom: Space.xs },
   eye: { position: 'absolute', right: 14, top: 39, padding: 8 },
   forgot: { fontWeight: '700', alignSelf: 'flex-end' },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, marginVertical: Space.xs },
-  line: { height: 1, flex: 1 },
-  or: { fontSize: 12 },
-  socialRow: { flexDirection: 'row', gap: Space.sm },
-  social: { flex: 1 },
-  demoHint: { fontSize: 12, textAlign: 'center' },
+  failure: { textAlign: 'center' },
+  swap: { fontWeight: '700', textAlign: 'center' },
 });

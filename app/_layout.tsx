@@ -29,8 +29,8 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme(scheme)}>
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
-        <Stack.Screen name="index" options={{ animation: 'fade' }} />
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
         <Stack.Screen name="search" />
         <Stack.Screen name="venue/[id]" />
         <Stack.Screen name="measure/index" />
