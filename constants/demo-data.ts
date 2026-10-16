@@ -119,7 +119,9 @@ export const VENUES: Venue[] = [
         name: 'Main entrance',
         location: 'Erskineville Road',
         doorwayWidthCm: 96,
-        rampRatio: '1:14',
+        // Steeper than AS 1428.1 allows, at a venue listed as accessible —
+        // the case the app exists for, and the one the warning has to catch.
+        rampRatio: '1:9',
         confirmations: 4,
       },
     ],

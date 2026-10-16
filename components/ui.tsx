@@ -7,6 +7,7 @@ import {
   TextInput,
   type TextInputProps,
   View,
+  type StyleProp,
   type ViewStyle,
 } from 'react-native';
 
@@ -137,14 +138,18 @@ export function Pill({
   label,
   icon,
   tone = 'primary',
+  style,
 }: {
   label: string;
   icon?: IconName;
   tone?: 'primary' | 'success' | 'muted';
+  /** Pills sit left by default; pass this to centre one in a column. */
+  style?: StyleProp<ViewStyle>;
 }) {
   const color = useThemeColor({}, tone);
   return (
-    <View style={[styles.pill, { borderColor: color + '50', backgroundColor: color + '12' }]}>
+    <View
+      style={[styles.pill, { borderColor: color + '50', backgroundColor: color + '12' }, style]}>
       {icon ? <Ionicons name={icon} size={14} color={color} /> : null}
       <ThemedText style={[styles.pillText, { color }]}>{label}</ThemedText>
     </View>

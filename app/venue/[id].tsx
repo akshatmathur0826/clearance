@@ -11,13 +11,18 @@ import { getVenue } from '@/constants/demo-data';
 import { categoryIcon } from '@/constants/venues';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { useMeasurements, venueKeyFor } from '@/lib/measurements';
+import { rampVerdict } from '@/lib/standards';
 
 export default function VenueDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const venue = getVenue(id);
+  const contributed = useMeasurements(venueKeyFor(venue.name, venue.id));
   const [saved, setSaved] = useState(false);
   const primary = useThemeColor({}, 'primary');
   const border = useThemeColor({}, 'border');
+  const danger = useThemeColor({}, 'danger');
+  const success = useThemeColor({}, 'success');
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -56,8 +61,8 @@ export default function VenueDetails() {
           <View>
             <ThemedText type="heading">Entrances</ThemedText>
             <ThemedText tone="muted" style={styles.small}>
-              {venue.entrances.length
-                ? `${venue.entrances.length} recorded at this venue`
+              {venue.entrances.length + contributed.length
+                ? `${venue.entrances.length + contributed.length} recorded at this venue`
                 : 'Nothing recorded at this venue yet'}
             </ThemedText>
           </View>
@@ -65,7 +70,7 @@ export default function VenueDetails() {
             <Pill label="Community verified" icon="checkmark-circle" tone="success" />
           ) : null}
         </View>
-        {!venue.entrances.length ? (
+        {!venue.entrances.length && !contributed.length ? (
           <Card style={styles.emptyCard}>
             <Ionicons name="clipboard-outline" size={26} color={primary} />
             <ThemedText tone="muted" style={styles.emptyText}>
@@ -94,6 +99,26 @@ export default function VenueDetails() {
                 tone="success"
               />
             </View>
+            {(() => {
+              const verdict = entrance.rampRatio ? rampVerdict(entrance.rampRatio) : null;
+              if (!verdict) return null;
+              const tone = verdict.ok ? success : danger;
+              return (
+                <View style={[styles.banner, { backgroundColor: tone + '15' }]}>
+                  <Ionicons
+                    name={verdict.ok ? 'checkmark-circle' : 'alert-circle'}
+                    size={20}
+                    color={tone}
+                  />
+                  <View style={styles.bannerCopy}>
+                    <ThemedText style={{ color: tone }}>{verdict.summary}</ThemedText>
+                    <ThemedText tone="muted" style={styles.small}>
+                      {verdict.detail}
+                    </ThemedText>
+                  </View>
+                </View>
+              );
+            })()}
             <View style={styles.measurements}>
               {entrance.doorwayWidthCm ? (
                 <View style={styles.measurement}>
@@ -132,10 +157,57 @@ export default function VenueDetails() {
           </Card>
         ))}
         <View style={[styles.footer, { borderTopColor: border }]}>
+          {contributed.map((reading) => {
+            const verdict = reading.rampRatio ? rampVerdict(reading.rampRatio) : null;
+            const tone = verdict ? (verdict.ok ? success : danger) : primary;
+            return (
+              <Card key={reading.id}>
+                <View style={styles.cardTop}>
+                  <View style={styles.cardTitle}>
+                    <View style={[styles.smallIcon, { backgroundColor: primary + '15' }]}>
+                      <Ionicons name="enter-outline" size={20} color={primary} />
+                    </View>
+                    <View>
+                      <ThemedText type="heading">{reading.entranceName}</ThemedText>
+                      <ThemedText tone="muted" style={styles.small}>
+                        {reading.notes ?? 'Added from a measurement'}
+                      </ThemedText>
+                    </View>
+                  </View>
+                  <Pill label="Just measured" icon="sparkles-outline" />
+                </View>
+                <View style={styles.measurements}>
+                  <View style={styles.measurement}>
+                    <Ionicons
+                      name={reading.kind === 'ramp' ? 'trending-up-outline' : 'resize-outline'}
+                      size={20}
+                      color={tone}
+                    />
+                    <View>
+                      <ThemedText tone="muted" style={styles.small}>
+                        {reading.kind === 'ramp' ? 'Ramp gradient' : 'Doorway width'}
+                      </ThemedText>
+                      <ThemedText style={styles.value}>
+                        {reading.rampRatio ?? `${reading.doorwayWidthCm} cm`}
+                      </ThemedText>
+                    </View>
+                  </View>
+                </View>
+                {verdict ? (
+                  <ThemedText style={{ color: tone }}>{verdict.summary}</ThemedText>
+                ) : null}
+              </Card>
+            );
+          })}
           <AppButton
             label="Add entrance or measurement"
             icon="add-circle-outline"
-            onPress={() => router.push({ pathname: '/measure', params: { venue: venue.name } })}
+            onPress={() =>
+              router.push({
+                pathname: '/measure',
+                params: { venue: venue.name, venueId: venue.id },
+              })
+            }
           />
         </View>
       </View>
@@ -184,6 +256,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Space.xs,
+    padding: Space.sm,
+    borderRadius: 12,
+  },
+  bannerCopy: { flex: 1 },
   measurements: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.lg, marginTop: Space.xs },
   measurement: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minWidth: '40%' },
   value: { fontSize: 17, fontWeight: '800' },
