@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 
+import { distanceBetween, formatDistance } from '@/constants/map';
 import type { Coordinate } from '@/types';
 
 export type UserLocation = {
@@ -8,17 +9,16 @@ export type UserLocation = {
   ready: boolean;
   granted: boolean;
   coordinate?: Coordinate;
+  /** How far off the fix may be, in metres, when the platform says. */
+  accuracy?: number;
 };
 
-/**
- * Asks for foreground location once and reports the current position.
- *
- * A refusal is a normal outcome, not an error: the map still opens on the
- * default region, so callers only need `granted` to decide whether to draw the
- * blue dot.
- */
+/** The last fix, reused so screens showing a distance do not wait a second each. */
+let known: UserLocation | null = null;
+
+/** Asks for location once and reports the position. A refusal is a normal outcome. */
 export function useUserLocation(): UserLocation {
-  const [state, setState] = useState<UserLocation>({ ready: false, granted: false });
+  const [state, setState] = useState<UserLocation>(known ?? { ready: false, granted: false });
 
   useEffect(() => {
     let active = true;
@@ -28,7 +28,8 @@ export function useUserLocation(): UserLocation {
         const { granted } = await Location.requestForegroundPermissionsAsync();
         if (!active) return;
         if (!granted) {
-          setState({ ready: true, granted: false });
+          known = { ready: true, granted: false };
+          setState(known);
           return;
         }
 
@@ -36,18 +37,20 @@ export function useUserLocation(): UserLocation {
           accuracy: Location.Accuracy.Balanced,
         });
         if (!active) return;
-        setState({
+        known = {
           ready: true,
           granted: true,
           coordinate: {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
           },
-        });
+          accuracy: position.coords.accuracy ?? undefined,
+        };
+        setState(known);
       } catch {
-        // No fix available (simulator, location services off). Fall back to the
-        // default region rather than blocking the screen.
-        if (active) setState({ ready: true, granted: false });
+        // No fix available (simulator, location services off).
+        known = { ready: true, granted: false };
+        if (active) setState(known);
       }
     })();
 
@@ -57,4 +60,10 @@ export function useUserLocation(): UserLocation {
   }, []);
 
   return state;
+}
+
+/** Distance to a point, ready to print, or null while there is no fix. */
+export function useDistance(): (coordinate: Coordinate) => string | null {
+  const { coordinate: here } = useUserLocation();
+  return (coordinate) => (here ? formatDistance(distanceBetween(here, coordinate)) : null);
 }

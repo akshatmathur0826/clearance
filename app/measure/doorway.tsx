@@ -11,9 +11,10 @@ import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 export default function DoorwayMeasurement() {
-  const { venue = 'King Street Thai', venueId } = useLocalSearchParams<{
+  const { venue, venueId, newVenue } = useLocalSearchParams<{
     venue?: string;
     venueId?: string;
+    newVenue?: string;
   }>();
   const [leftSet, setLeftSet] = useState(false);
   const [rightSet, setRightSet] = useState(false);
@@ -65,7 +66,7 @@ export default function DoorwayMeasurement() {
           onPress={() =>
             router.push({
               pathname: '/review',
-              params: { venue, venueId, kind: 'Doorway width', value: '91 cm' },
+              params: { venue, venueId, newVenue, kind: 'Doorway width', value: '91 cm' },
             })
           }
         />
@@ -83,7 +84,7 @@ export default function DoorwayMeasurement() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#101713' },
+  safe: { flex: 1 },
   body: { flex: 1, paddingHorizontal: Space.lg, paddingBottom: Space.lg, gap: Space.md },
   camera: {
     flex: 1,
@@ -102,18 +103,21 @@ const styles = StyleSheet.create({
     borderColor: '#A8AAA5',
     backgroundColor: '#242B28',
   },
+  // The door handle, kept off the measuring line.
   doorInner: {
     position: 'absolute',
-    top: '47%',
+    top: '60%',
     right: 15,
     width: 9,
     height: 9,
     borderRadius: 5,
     backgroundColor: '#D9A84F',
   },
+  // Line and handles share the 50% mark, so the line runs through their centres.
   targetLine: {
     position: 'absolute',
-    top: '53%',
+    top: '50%',
+    marginTop: -1,
     left: '24%',
     width: '52%',
     height: 2,
@@ -121,10 +125,11 @@ const styles = StyleSheet.create({
   },
   target: {
     position: 'absolute',
-    top: '49%',
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    top: '50%',
+    marginTop: -22,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#757C79',
     borderWidth: 3,
     borderColor: 'white',

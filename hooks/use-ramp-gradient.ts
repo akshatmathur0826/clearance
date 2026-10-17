@@ -3,30 +3,21 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useCalibration, type Vector } from '@/lib/calibration';
 
-/** 10 Hz is plenty for a surface that is not moving, and costs little battery. */
 const SAMPLE_MS = 100;
-/** Two seconds of samples, matching the "hold it still" instruction on screen. */
+/** Two seconds of samples, matching the on-screen instruction. */
 const WINDOW = 20;
-/**
- * How tightly the window has to agree before we call the reading settled.
- *
- * ponytail: a fixed threshold. A phone resting on concrete settles well inside
- * this; widen it if readings on a real ramp never stop wobbling.
- */
+/** Spread of angles within the window below which the reading counts as settled. */
 const STABLE_SPREAD_DEG = 0.8;
 
-/** Straight up, in device axes: what the phone reads lying on a level surface. */
+/** Straight up in device axes: the phone lying level. */
 const SCREEN_NORMAL: Vector = { x: 0, y: 0, z: 1 };
 
 export type RampReading = {
-  /** `null` while we are still asking the device. */
+  /** `null` until the device has answered. */
   available: boolean | null;
-  /** Slope in degrees: from the zeroed surface if one was set, else from level. */
   degrees: number | null;
-  /** The same slope as a `1:n` ratio, which is how gradients are quoted. */
   ratio: string | null;
   stable: boolean;
-  /** Whether this phone's flat-surface offset has been measured. */
   calibrated: boolean;
 };
 
@@ -35,26 +26,16 @@ export function angleBetween(a: Vector, b: Vector): number {
   const magnitudes = Math.hypot(a.x, a.y, a.z) * Math.hypot(b.x, b.y, b.z);
   if (magnitudes === 0) return 0;
   const cosine = (a.x * b.x + a.y * b.y + a.z * b.z) / magnitudes;
-  // Rounding can push this a hair outside [-1, 1], which would give NaN.
+  // Rounding can push this just outside [-1, 1], which would give NaN.
   return (Math.acos(Math.min(1, Math.max(-1, cosine))) * 180) / Math.PI;
 }
 
-/**
- * Tilt of the phone's screen away from horizontal.
- *
- * Gravity is reported in device axes, so lying flat it is all on z; tilting
- * moves it into x and y. Taking the absolute z reads the same face up or down.
- */
+/** Tilt of the screen from horizontal; the absolute z reads the same face up or down. */
 export function tiltDegrees(g: Vector): number {
   return angleBetween({ x: g.x, y: g.y, z: Math.abs(g.z) }, SCREEN_NORMAL);
 }
 
-/**
- * Slope as the `1:n` ratio used for ramps: a rise of 1 over a run of n.
- *
- * Anything flatter than 1:100 is reported as level — past that the ratio grows
- * without bound and the number stops meaning anything.
- */
+/** Slope as a `1:n` ratio. Flatter than 1:100 reads as level. */
 export function formatRatio(degrees: number): string {
   const run = 1 / Math.tan((degrees * Math.PI) / 180);
   if (!Number.isFinite(run) || run > 100) return 'Level';
@@ -62,12 +43,8 @@ export function formatRatio(degrees: number): string {
 }
 
 /**
- * Reads the slope the phone is resting on, while `active` is true.
- *
- * If the handset has been calibrated, the slope is measured away from the
- * orientation it reports on a flat surface rather than away from true
- * horizontal, which cancels the camera bump and any bias in the sensor. See
- * `lib/calibration.ts`.
+ * Reads the slope the phone rests on while `active`. A calibrated phone is
+ * measured from its own flat reading, which cancels the camera bump.
  */
 export function useRampGradient(active: boolean, runId = 0): RampReading {
   const [available, setAvailable] = useState<boolean | null>(null);
@@ -92,14 +69,12 @@ export function useRampGradient(active: boolean, runId = 0): RampReading {
       return;
     }
 
-    Accelerometer.setUpdateInterval(SAMPLE_MS);
     let subscription: { remove: () => void } | null = null;
-    subscription = Accelerometer.addListener(({ x, y, z }) => {
+    const onSample = ({ x, y, z }: Vector) => {
       const window = [...samples.current, { x, y, z }].slice(-WINDOW);
       samples.current = window;
 
-      // Average the vectors rather than the angles, so a wobble in one axis
-      // cannot swing the result the way averaging bare angles would.
+      // Average the vectors, not the angles, so a wobble in one axis cannot swing it.
       const mean = window.reduce(
         (total, sample) => ({
           x: total.x + sample.x / window.length,
@@ -116,11 +91,19 @@ export function useRampGradient(active: boolean, runId = 0): RampReading {
 
       setReading({ degrees: angleOf(mean), stable: settled });
 
-      // Hold the reading once it settles rather than following the phone. A
-      // nudge while reaching for the button would otherwise unsettle it and
-      // take the button away. `runId` starts a fresh reading.
+      // Hold a settled reading, so reaching for the button cannot unsettle it.
+      // `runId` starts a fresh one.
       if (settled) subscription?.remove();
-    });
+    };
+
+    // A desktop browser reports a sensor it cannot deliver; treat that as none.
+    try {
+      Accelerometer.setUpdateInterval(SAMPLE_MS);
+      subscription = Accelerometer.addListener(onSample);
+    } catch {
+      setAvailable(false);
+      return;
+    }
 
     return () => subscription?.remove();
   }, [active, reference, runId]);
@@ -134,12 +117,7 @@ export function useRampGradient(active: boolean, runId = 0): RampReading {
   };
 }
 
-/**
- * Averages a short burst of samples, for one-off reads such as calibration.
- *
- * The measurement screen streams through `useRampGradient`; this is for the
- * single reading taken when the user calibrates the handset.
- */
+/** Averages a short burst of samples, for calibration. */
 export function readGravity(durationMs = 1500): Promise<Vector> {
   return new Promise((resolve) => {
     const collected: Vector[] = [];

@@ -5,32 +5,37 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { AppButton, Card, Pill } from '@/components/ui';
 import { Space } from '@/constants/theme';
+import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { rampVerdict } from '@/lib/standards';
+import { type Measurement, useReadingsByVenue } from '@/lib/measurements';
+import { entranceNames, isVerified } from '@/lib/venues';
 import type { Venue } from '@/types';
 
-/** The headline numbers, taken across all of a venue's entrances. */
-function summarise(venue: Venue) {
-  const widths = venue.entrances
-    .map((entrance) => entrance.doorwayWidthCm)
-    .filter((width): width is number => width !== undefined);
+/** Headline numbers: the widest doorway, and the seeded ramp or else the latest measured. */
+function summarise(venue: Venue, readings: Measurement[]) {
+  const widths = [
+    ...venue.entrances.map((entrance) => entrance.doorwayWidthCm),
+    ...readings.map((reading) => reading.doorwayWidthCm),
+  ].filter((width): width is number => width !== undefined);
+  const ramp =
+    venue.entrances.find((entrance) => entrance.rampRatio)?.rampRatio ??
+    readings.find((reading) => reading.rampRatio)?.rampRatio;
 
   return {
     doorway: widths.length ? `${Math.max(...widths)} cm` : '—',
-    ramp: venue.entrances.find((entrance) => entrance.rampRatio)?.rampRatio ?? '—',
-    entrances: String(venue.entrances.length),
+    ramp: ramp ?? '—',
+    entrances: String(entranceNames(venue, readings).length),
   };
 }
 
-/**
- * The card under the map.
- *
- * Shows nothing about a venue until one is picked: the map opens on the whole
- * area, so naming a venue before the user taps one would claim a relevance we
- * have not established.
- */
+/** The card under the map. Empty until a venue is picked. */
 export function VenuePreview({ venue }: { venue?: Venue }) {
+  const distanceTo = useDistance();
   const border = useThemeColor({}, 'border');
   const muted = useThemeColor({}, 'muted');
+  const danger = useThemeColor({}, 'danger');
+  const byVenue = useReadingsByVenue();
 
   if (!venue) {
     return (
@@ -44,8 +49,11 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
     );
   }
 
-  const measured = venue.entrances.length > 0;
-  const { doorway, ramp, entrances } = summarise(venue);
+  const readings = byVenue.get(venue.id) ?? [];
+  const measured = entranceNames(venue, readings).length > 0;
+  const { doorway, ramp, entrances } = summarise(venue, readings);
+  // An icon as well as colour, so the warning does not rely on colour alone.
+  const tooSteep = rampVerdict(ramp)?.ok === false;
 
   return (
     <Card style={styles.preview}>
@@ -53,10 +61,10 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
         <View style={styles.previewCopy}>
           <ThemedText type="heading">{venue.name}</ThemedText>
           <ThemedText tone="muted">
-            {venue.distance} · {venue.category}
+            {[distanceTo(venue.coordinate), venue.category].filter(Boolean).join(' · ')}
           </ThemedText>
         </View>
-        {venue.verified ? (
+        {isVerified(venue, readings) ? (
           <Pill label="Verified" icon="checkmark-circle" tone="success" />
         ) : (
           <Pill label={measured ? 'Needs confirming' : 'No data yet'} tone="muted" />
@@ -77,7 +85,16 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
               <ThemedText tone="muted" style={styles.metricLabel}>
                 Ramp
               </ThemedText>
-              <ThemedText style={styles.metricValue}>{ramp}</ThemedText>
+              <View style={styles.metricRow}>
+                {tooSteep ? <Ionicons name="alert-circle" size={16} color={danger} /> : null}
+                <ThemedText
+                  accessibilityLabel={
+                    tooSteep ? `${ramp}, too steep for most wheelchairs` : undefined
+                  }
+                  style={[styles.metricValue, tooSteep && { color: danger }]}>
+                  {ramp}
+                </ThemedText>
+              </View>
             </View>
             <View style={[styles.metricDivider, { backgroundColor: border }]} />
             <View>
@@ -101,7 +118,12 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
           <AppButton
             label="Add the first measurement"
             icon="add-circle-outline"
-            onPress={() => router.push({ pathname: '/measure', params: { venue: venue.name } })}
+            onPress={() =>
+              router.push({
+                pathname: '/measure',
+                params: { venue: venue.name, venueId: venue.id },
+              })
+            }
           />
         </>
       )}
@@ -123,6 +145,7 @@ const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   metricLabel: { fontSize: 12 },
   metricValue: { fontSize: 17, fontWeight: '700' },
+  metricRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metricDivider: { width: 1, height: 32 },
   empty: { fontSize: 14 },
 });

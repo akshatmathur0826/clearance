@@ -5,15 +5,31 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/screen';
 import { Card, Pill } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
-import { VENUES } from '@/constants/demo-data';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { useSaved } from '@/lib/saved';
+import { useReadingsByVenue } from '@/lib/measurements';
+import { entranceLabel, entranceNames, isVerified, useVenues } from '@/lib/venues';
 
 export default function Favourites() {
+  const venues = useVenues();
+  const byVenue = useReadingsByVenue();
+  const saved = useSaved();
   const primary = useThemeColor({}, 'primary');
+  const muted = useThemeColor({}, 'muted');
+  const kept = venues.filter((venue) => saved.includes(venue.id));
+
   return (
     <Screen title="Saved venues" summary="Quick access to places you want to visit">
-      {VENUES.slice(0, 2).map((venue) => (
+      {kept.length ? null : (
+        <Card style={styles.empty}>
+          <Ionicons name="heart-outline" size={26} color={muted} />
+          <ThemedText tone="muted" style={styles.emptyText}>
+            Nothing saved yet. Tap the heart on a venue to keep it here.
+          </ThemedText>
+        </Card>
+      )}
+      {kept.map((venue) => (
         <Pressable
           key={venue.id}
           onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.id } })}>
@@ -26,10 +42,10 @@ export default function Favourites() {
               <ThemedText tone="muted">{venue.address}</ThemedText>
               <View style={styles.tags}>
                 <Pill
-                  label={`${venue.entrances.length} entrance${venue.entrances.length > 1 ? 's' : ''}`}
+                  label={entranceLabel(entranceNames(venue, byVenue.get(venue.id) ?? []).length)}
                   icon="enter-outline"
                 />
-                {venue.verified ? (
+                {isVerified(venue, byVenue.get(venue.id)) ? (
                   <Pill label="Verified data" icon="checkmark-circle" tone="success" />
                 ) : null}
               </View>
@@ -47,4 +63,6 @@ const styles = StyleSheet.create({
   icon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, gap: 4 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
+  emptyText: { flex: 1, fontSize: 14 },
 });

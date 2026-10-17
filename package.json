@@ -13,7 +13,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor",
-    "deps:check": "expo install --check"
+    "deps:check": "expo install --check",
+    "seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env scripts/seed.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

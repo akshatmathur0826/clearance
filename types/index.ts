@@ -4,7 +4,6 @@ export type Entrance = {
   location: string;
   doorwayWidthCm?: number;
   rampRatio?: string;
-  stepHeightCm?: number;
   confirmations: number;
 };
 
@@ -19,30 +18,16 @@ export type Venue = {
   name: string;
   category: string;
   address: string;
-  distance: string;
-  verified: boolean;
   /** Where the venue's pin is dropped. */
   coordinate: Coordinate;
   entrances: Entrance[];
 };
 
-/**
- * A place returned by Google Places search, which we do not have data for yet.
- *
- * Deliberately separate from `Venue`: a venue is something someone measured,
- * a place is only a name on a map until someone does.
- */
+/** A place found through OpenStreetMap search. It becomes a `Venue` once measured. */
 export type PlaceResult = {
   id: string;
   name: string;
   address: string;
   category?: string;
   coordinate: Coordinate;
-  /** Google's own yes/no flags. Coarse on purpose — see the note in lib/places.ts. */
-  wheelchair?: {
-    entrance?: boolean;
-    restroom?: boolean;
-    parking?: boolean;
-    seating?: boolean;
-  };
 };

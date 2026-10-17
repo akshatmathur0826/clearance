@@ -7,10 +7,10 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { VenueMap } from '@/components/venue-map';
 import { VenuePreview } from '@/components/venue-preview';
-import { VENUES } from '@/constants/demo-data';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useUserLocation } from '@/hooks/use-user-location';
+import { useVenues } from '@/lib/venues';
 
 export default function Explore() {
   // Nothing is selected until a pin is tapped, so the map opens on the whole
@@ -20,7 +20,8 @@ export default function Explore() {
   const muted = useThemeColor({}, 'muted');
   const border = useThemeColor({}, 'border');
 
-  const venue = VENUES.find((item) => item.id === selectedId);
+  const venues = useVenues();
+  const venue = venues.find((item) => item.id === selectedId);
 
   return (
     <Screen
@@ -37,7 +38,7 @@ export default function Explore() {
       </Pressable>
 
       <VenueMap
-        venues={VENUES}
+        venues={venues}
         selectedId={selectedId}
         onSelect={(next) => setSelectedId(next.id)}
         showsUserLocation={granted}

@@ -43,10 +43,13 @@ function MeasurementOption({
 }
 
 export default function ChooseMeasurement() {
-  const { venue = 'this venue', venueId } = useLocalSearchParams<{
+  // `newVenue` is set for a searched place and passed through to review.
+  const { venue, venueId, newVenue } = useLocalSearchParams<{
     venue?: string;
     venueId?: string;
+    newVenue?: string;
   }>();
+  const primary = useThemeColor({}, 'primary');
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
@@ -54,7 +57,9 @@ export default function ChooseMeasurement() {
         <View style={styles.intro}>
           <ThemedText type="title">What are you measuring?</ThemedText>
           <ThemedText tone="muted">
-            Choose a feature at {venue}. This progress build uses a guided simulation.
+            {venue
+              ? `Choose what to measure at ${venue}.`
+              : 'Choose what to measure. To save a reading, start from a venue.'}
           </ThemedText>
         </View>
         <MeasurementOption
@@ -62,20 +67,24 @@ export default function ChooseMeasurement() {
           title="Doorway width"
           description="Point the camera at both edges of the doorway."
           badge="Camera"
-          onPress={() => router.push({ pathname: '/measure/doorway', params: { venue, venueId } })}
+          onPress={() =>
+            router.push({ pathname: '/measure/doorway', params: { venue, venueId, newVenue } })
+          }
         />
         <MeasurementOption
           icon="trending-up-outline"
           title="Ramp gradient"
           description="Rest your phone flat on the slope for two seconds."
           badge="Motion sensor"
-          onPress={() => router.push({ pathname: '/measure/ramp', params: { venue, venueId } })}
+          onPress={() =>
+            router.push({ pathname: '/measure/ramp', params: { venue, venueId, newVenue } })
+          }
         />
-        <View style={styles.tip}>
-          <Ionicons name="shield-checkmark-outline" size={22} color="#176B5B" />
+        <View style={[styles.tip, { backgroundColor: primary + '15' }]}>
+          <Ionicons name="shield-checkmark-outline" size={22} color={primary} />
           <View style={styles.tipCopy}>
             <ThemedText style={styles.tipTitle}>Measure safely</ThemedText>
-            <ThemedText style={styles.tipText}>
+            <ThemedText tone="muted" style={styles.tipText}>
               Stay clear of traffic and do not block the entrance while recording.
             </ThemedText>
           </View>
@@ -104,11 +113,10 @@ const styles = StyleSheet.create({
     marginBottom: Space.lg,
     flexDirection: 'row',
     gap: Space.sm,
-    backgroundColor: '#E6F2EE',
     borderRadius: 14,
     padding: Space.md,
   },
   tipCopy: { flex: 1, gap: 3 },
-  tipTitle: { color: '#22483E', fontWeight: '700' },
-  tipText: { color: '#37685B', fontSize: 13 },
+  tipTitle: { fontWeight: '700' },
+  tipText: { fontSize: 13 },
 });

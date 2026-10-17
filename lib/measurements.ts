@@ -1,13 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
-import { addDoc, collection, getDocs, query, where } from 'firebase/firestore';
-import { useCallback, useSyncExternalStore } from 'react';
+import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
-import { db, sharingEnabled } from '@/lib/firebase';
+import { auth } from '@/lib/auth';
+import { db } from '@/lib/firebase';
+import type { NewVenue } from '@/lib/venues';
+import type { Coordinate } from '@/types';
 
 export type Measurement = {
   id: string;
-  /** Which venue this belongs to. See `venueKey` below. */
+  /** The id of the venue this reading belongs to. */
   venueKey: string;
   venueName: string;
   entranceName: string;
@@ -17,47 +20,42 @@ export type Measurement = {
   degrees?: number;
   doorwayWidthCm?: number;
   createdAt: number;
+  createdBy?: string;
+  coordinate?: Coordinate;
+  accuracyM?: number;
+  /** Set on the first reading of a searched place; creates the venue on upload. Not stored. */
+  place?: NewVenue;
+  /** Still waiting on this phone. Not stored. */
+  pending?: boolean;
 };
 
-export type NewMeasurement = Omit<Measurement, 'id' | 'createdAt'>;
+export type NewMeasurement = Omit<Measurement, 'id' | 'createdAt' | 'pending'>;
 
 const COLLECTION = 'measurements';
+const VENUES = 'venues';
 const STORAGE_KEY = 'clearance.measurements';
 /**
- * Firestore resolves a write only once the server acknowledges it, and on a
- * phone its offline queue lives in memory, so a dropped connection would hang
- * the save and then lose the reading on restart. Past this we keep it on the
- * device instead.
+ * Firestore only resolves a write once the server acknowledges it, so without
+ * a limit an offline save would hang. Past this the reading is kept on the phone.
  */
 const WRITE_TIMEOUT_MS = 8000;
 
-/**
- * Readings are stored structured rather than as the string the screen shows,
- * so a later reader can compare them without parsing display text back out.
- */
-
-/**
- * A venue the measurement hangs off.
- *
- * Seeded venues have an id. Places found through search are only a name on a
- * map until someone measures them, so they fall back to a slug of that name.
- * Two venues with the same name would share a key — acceptable here, and
- * noted in the README.
- */
-export function venueKeyFor(name: string, id?: string): string {
-  if (id) return id;
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
 const EMPTY: Measurement[] = [];
 let cache: Record<string, Measurement[]> = {};
+let everything: Measurement[] = EMPTY;
+let everythingInFlight: Promise<void> | null = null;
+let waitingCount = 0;
 const listeners = new Set<() => void>();
 
 function emit() {
   listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 async function readAll(): Promise<Measurement[]> {
@@ -69,88 +67,169 @@ async function readAll(): Promise<Measurement[]> {
   }
 }
 
-async function load(venueKey: string) {
-  let found: Measurement[] = [];
-  try {
-    if (db) {
-      const snapshot = await getDocs(
-        query(collection(db, COLLECTION), where('venueKey', '==', venueKey)),
-      );
-      found = snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }) as Measurement);
-    } else {
-      found = (await readAll()).filter((item) => item.venueKey === venueKey);
-    }
-  } catch {
-    // An unreachable database leaves the seeded entrances on screen rather
-    // than an error: the venue is still worth reading.
-    found = [];
-  }
-  cache = { ...cache, [venueKey]: found.sort((a, b) => b.createdAt - a.createdAt) };
-  emit();
+async function writeAll(measurements: Measurement[]) {
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(measurements));
+  waitingCount = measurements.length;
 }
 
-async function keepOnDevice(measurement: Measurement) {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([...(await readAll()), measurement]));
+const asPending = (items: Measurement[]) => items.map((item) => ({ ...item, pending: true }));
+
+/** Venues created offline, so they survive the app closing before upload. */
+export async function venuesWaitingOnThisPhone(): Promise<{ id: string; place: NewVenue }[]> {
+  return (await readAll())
+    .filter((item): item is Measurement & { place: NewVenue } => Boolean(item.place))
+    .map((item) => ({ id: item.venueKey, place: item.place }));
 }
 
 /**
- * Records a reading, and shows it on the venue straight away.
- *
- * Resolves to where it ended up, so the screen can say whether the reading is
- * shared or is waiting on this phone.
+ * Uploads one reading. Written under the phone's own id: a timed-out write is
+ * still queued by Firestore and sent later, so every retry must land on the
+ * same document or one offline reading arrives several times.
  */
+async function share(measurement: Measurement): Promise<void> {
+  const firestore = db;
+  if (!firestore) throw new Error('no shared database configured');
+
+  const { id: _id, pending: _pending, place, ...payload } = measurement;
+  // Firestore rejects undefined fields.
+  const defined = Object.fromEntries(
+    Object.entries(payload).filter(([, value]) => value !== undefined),
+  );
+
+  const write = async () => {
+    // The venue first, so a reading never points at a missing venue.
+    if (place) await setDoc(doc(firestore, VENUES, measurement.venueKey), place, { merge: true });
+    await setDoc(doc(firestore, COLLECTION, measurement.id), defined);
+  };
+
+  await Promise.race([
+    write(),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('timeout')), WRITE_TIMEOUT_MS),
+    ),
+  ]);
+}
+
+/**
+ * Uploads readings waiting on the phone and returns how many are left. Stops
+ * at the first failure: the rest would only wait out the same timeout.
+ */
+export async function flushPending(): Promise<number> {
+  let waiting = await readAll();
+  // Show the count before trying: offline, each attempt waits out the timeout.
+  waitingCount = waiting.length;
+  emit();
+
+  if (db) {
+    for (const measurement of [...waiting]) {
+      try {
+        await share(measurement);
+      } catch {
+        break;
+      }
+      waiting = waiting.filter((item) => item.id !== measurement.id);
+      await writeAll(waiting);
+    }
+  }
+
+  waitingCount = waiting.length;
+  emit();
+  return waiting.length;
+}
+
+async function fetchShared(venueKey: string, fallback: Measurement[]): Promise<Measurement[]> {
+  if (!db) return fallback;
+  try {
+    const snapshot = await getDocs(
+      query(collection(db, COLLECTION), where('venueKey', '==', venueKey)),
+    );
+    return snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }) as Measurement);
+  } catch {
+    return fallback;
+  }
+}
+
+async function load(venueKey: string) {
+  if (!venueKey) return;
+
+  // Readings still on the phone are shown beside the shared ones, minus any
+  // the server already has.
+  const publish = async (shared: Measurement[]) => {
+    const ids = new Set(shared.map((item) => item.id));
+    const onPhone = (await readAll()).filter(
+      (item) => item.venueKey === venueKey && !ids.has(item.id),
+    );
+    cache = {
+      ...cache,
+      [venueKey]: [...shared, ...asPending(onPhone)].sort((a, b) => b.createdAt - a.createdAt),
+    };
+    emit();
+  };
+
+  // Show what is already known first: offline, the read and the upload each
+  // take seconds to give up.
+  let shared = (cache[venueKey] ?? []).filter((item) => !item.pending);
+  await publish(shared);
+  shared = await fetchShared(venueKey, shared);
+  await publish(shared);
+
+  const waiting = (await readAll()).length;
+  if ((await flushPending()) < waiting) {
+    shared = await fetchShared(venueKey, shared);
+    await publish(shared);
+  }
+}
+
+/** Reads every reading for the per-venue counts. Fine at this size; past a few thousand, keep counts on the venue. */
+function loadEverything(): Promise<void> {
+  everythingInFlight ??= (async () => {
+    let found = everything.filter((item) => !item.pending);
+    try {
+      if (db) {
+        const snapshot = await getDocs(collection(db, COLLECTION));
+        found = snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }) as Measurement);
+      }
+    } catch {
+      // Offline: keep what was last read.
+    }
+    const ids = new Set(found.map((item) => item.id));
+    const onPhone = (await readAll()).filter((item) => !ids.has(item.id));
+    everything = [...found, ...asPending(onPhone)];
+    emit();
+  })().finally(() => {
+    everythingInFlight = null;
+  });
+  return everythingInFlight;
+}
+
+/** Saves a reading, to the server if it can be reached and to the phone if not. */
 export async function addMeasurement(input: NewMeasurement): Promise<'shared' | 'device'> {
   const measurement: Measurement = {
     ...input,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: Date.now(),
+    createdBy: auth?.currentUser?.uid,
   };
   let destination: 'shared' | 'device' = 'device';
 
-  if (db) {
-    const { id: _ignored, ...payload } = measurement;
-    // Firestore rejects a document carrying undefined, and a reading only
-    // fills the fields for its own kind, so drop the empty ones.
-    const defined = Object.fromEntries(
-      Object.entries(payload).filter(([, value]) => value !== undefined),
-    );
-    try {
-      const written = await Promise.race([
-        addDoc(collection(db, COLLECTION), defined),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('timeout')), WRITE_TIMEOUT_MS),
-        ),
-      ]);
-      measurement.id = written.id;
-      destination = 'shared';
-    } catch {
-      await keepOnDevice(measurement);
-    }
-  } else {
-    await keepOnDevice(measurement);
+  try {
+    await share(measurement);
+    destination = 'shared';
+  } catch {
+    await writeAll([...(await readAll()), measurement]);
+    measurement.pending = true;
   }
 
   cache = {
     ...cache,
     [measurement.venueKey]: [measurement, ...(cache[measurement.venueKey] ?? [])],
   };
+  everything = [measurement, ...everything];
   emit();
   return destination;
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/**
- * Readings contributed for one venue.
- *
- * Re-read whenever the screen comes back into focus, so a reading added on
- * another phone shows up on the next visit rather than only after a restart.
- */
+/** Readings for one venue, re-read on focus. */
 export function useMeasurements(venueKey: string): Measurement[] {
   useFocusEffect(
     useCallback(() => {
@@ -165,4 +244,40 @@ export function useMeasurements(venueKey: string): Measurement[] {
   );
 }
 
-export { sharingEnabled };
+/** Every reading grouped by venue, newest first, re-read on focus. */
+export function useReadingsByVenue(): Map<string, Measurement[]> {
+  useFocusEffect(
+    useCallback(() => {
+      void loadEverything();
+    }, []),
+  );
+
+  const readings = useSyncExternalStore(
+    subscribe,
+    () => everything,
+    () => EMPTY,
+  );
+
+  return useMemo(() => {
+    const byVenue = new Map<string, Measurement[]>();
+    for (const reading of [...readings].sort((a, b) => b.createdAt - a.createdAt)) {
+      byVenue.set(reading.venueKey, [...(byVenue.get(reading.venueKey) ?? []), reading]);
+    }
+    return byVenue;
+  }, [readings]);
+}
+
+/** How many readings are waiting on this phone; tries to upload them on focus. */
+export function useWaitingUploads(): number {
+  useFocusEffect(
+    useCallback(() => {
+      void flushPending();
+    }, []),
+  );
+
+  return useSyncExternalStore(
+    subscribe,
+    () => waitingCount,
+    () => 0,
+  );
+}

@@ -13,12 +13,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Card, Pill } from '@/components/ui';
-import { VENUES } from '@/constants/demo-data';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { usePlaceSearch } from '@/hooks/use-place-search';
-import { useUserLocation } from '@/hooks/use-user-location';
+import { useDistance, useUserLocation } from '@/hooks/use-user-location';
 import { DEFAULT_REGION } from '@/constants/map';
+import { useReadingsByVenue } from '@/lib/measurements';
+import {
+  entranceLabel,
+  entranceNames,
+  isVerified,
+  newVenueFrom,
+  placeVenueId,
+  useVenues,
+} from '@/lib/venues';
 
 export default function Search() {
   const [query, setQuery] = useState('');
@@ -28,24 +36,34 @@ export default function Search() {
   const muted = useThemeColor({}, 'muted');
   const primary = useThemeColor({}, 'primary');
 
+  const venues = useVenues();
+  const byVenue = useReadingsByVenue();
+  const distanceTo = useDistance();
   const { coordinate } = useUserLocation();
   const near = coordinate ?? DEFAULT_REGION;
 
   // Venues we hold measurements for.
   const measured = useMemo(
     () =>
-      VENUES.filter((venue) =>
+      venues.filter((venue) =>
         `${venue.name} ${venue.address} ${venue.category}`
           .toLowerCase()
           .includes(query.toLowerCase()),
       ),
-    [query],
+    [query, venues],
   );
 
-  // Everything else Google knows about, minus anything already measured.
+  // Other places from OpenStreetMap, minus those already measured.
   const { results, loading, error } = usePlaceSearch(query, near);
-  const measuredNames = new Set(VENUES.map((venue) => venue.name.toLowerCase()));
-  const discovered = results.filter((place) => !measuredNames.has(place.name.toLowerCase()));
+  // Matched by id, so two places with the same name stay apart; seeded venues
+  // have their own ids and are matched by name.
+  const venueIds = new Set(venues.map((venue) => venue.id));
+  const seededNames = new Set(
+    venues.filter((venue) => !venue.id.startsWith('osm-')).map((venue) => venue.name.toLowerCase()),
+  );
+  const discovered = results.filter(
+    (place) => !venueIds.has(placeVenueId(place)) && !seededNames.has(place.name.toLowerCase()),
+  );
 
   const searching = query.trim().length > 0;
 
@@ -56,7 +74,8 @@ export default function Search() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            onPress={() => router.back()}>
+            onPress={() => router.back()}
+            style={styles.back}>
             <Ionicons name="arrow-back" size={25} color={primary} />
           </Pressable>
           <View style={[styles.search, { backgroundColor: surface, borderColor: border }]}>
@@ -82,7 +101,12 @@ export default function Search() {
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        {/* Room for the keyboard, which stays up while results arrive. */}
+        <ScrollView
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets>
           <ThemedText type="heading">
             {searching ? `${measured.length} measured` : 'Nearby venues'}
           </ThemedText>
@@ -98,13 +122,15 @@ export default function Search() {
                 <View style={styles.resultCopy}>
                   <ThemedText type="heading">{venue.name}</ThemedText>
                   <ThemedText tone="muted">
-                    {venue.distance} · {venue.category}
+                    {[distanceTo(venue.coordinate), venue.category].filter(Boolean).join(' · ')}
                   </ThemedText>
                   <View style={styles.tags}>
                     <Pill
-                      label={`${venue.entrances.length} entrance${venue.entrances.length > 1 ? 's' : ''}`}
+                      label={entranceLabel(
+                        entranceNames(venue, byVenue.get(venue.id) ?? []).length,
+                      )}
                     />
-                    {venue.verified ? (
+                    {isVerified(venue, byVenue.get(venue.id)) ? (
                       <Pill label="Verified" icon="checkmark-circle" tone="success" />
                     ) : (
                       <Pill label="Needs details" tone="muted" />
@@ -141,7 +167,14 @@ export default function Search() {
                   accessibilityRole="button"
                   accessibilityLabel={`Add the first measurement for ${place.name}`}
                   onPress={() =>
-                    router.push({ pathname: '/measure', params: { venue: place.name } })
+                    router.push({
+                      pathname: '/measure',
+                      params: {
+                        venue: place.name,
+                        venueId: placeVenueId(place),
+                        newVenue: JSON.stringify(newVenueFrom(place)),
+                      },
+                    })
                   }>
                   <Card style={styles.result}>
                     <View style={[styles.resultIcon, { backgroundColor: muted + '15' }]}>
@@ -189,7 +222,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Space.md,
     gap: Space.sm,
   },
-  input: { flex: 1, fontSize: 16 },
+  // Fills the bar's height, so the whole bar takes a tap.
+  input: { flex: 1, alignSelf: 'stretch', fontSize: 16 },
+  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 },
   list: { gap: Space.md, paddingBottom: Space.xl },
   sectionHeading: {
     flexDirection: 'row',

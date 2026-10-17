@@ -27,7 +27,7 @@ export function TopBar({ title, action }: { title: string; action?: React.ReactN
 
 const styles = StyleSheet.create({
   bar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: Space.sm },
-  back: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', marginLeft: -10 },
+  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -11 },
   title: { flex: 1 },
   action: { minWidth: 32, alignItems: 'flex-end' },
 });

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 
 import { Screen } from '@/components/screen';
@@ -10,6 +11,8 @@ import { Space } from '@/constants/theme';
 import { readGravity } from '@/hooks/use-ramp-gradient';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { clearCalibration, setCalibration, useCalibration } from '@/lib/calibration';
+import { auth, leave, useSession } from '@/lib/auth';
+import { useWaitingUploads } from '@/lib/measurements';
 
 function Row({
   icon,
@@ -40,15 +43,14 @@ function Row({
 }
 
 export default function Settings() {
-  const [offline, setOffline] = useState(true);
   const [calibrating, setCalibrating] = useState(false);
+  const waiting = useWaitingUploads();
+  const border = useThemeColor({}, 'border');
+  const { account } = useSession();
   const calibration = useCalibration();
   const primary = useThemeColor({}, 'primary');
 
-  /**
-   * Records how this handset sits on a flat surface, so the camera bump is not
-   * read as part of a ramp's slope. Stays on the device — see lib/calibration.ts.
-   */
+  /** Records how this phone reads on a flat surface, to cancel the camera bump. */
   function calibrate() {
     Alert.alert(
       'Calibrate this phone',
@@ -71,30 +73,44 @@ export default function Settings() {
     <Screen title="Settings" summary="Your profile and measurement preferences">
       <Card style={styles.profile}>
         <View style={[styles.avatar, { backgroundColor: primary }]}>
-          <ThemedText style={styles.initials}>KP</ThemedText>
+          <ThemedText style={styles.initials}>
+            {(account?.email ?? 'G').slice(0, 2).toUpperCase()}
+          </ThemedText>
         </View>
         <View style={styles.profileCopy}>
-          <ThemedText type="heading">Kshitij Potdar</ThemedText>
-          <ThemedText tone="muted">demo@clearance.app</ThemedText>
+          <ThemedText type="heading">{account ? 'Signed in' : 'Guest'}</ThemedText>
+          <ThemedText tone="muted">
+            {account?.email ?? 'No account on this build — readings are shared anonymously.'}
+          </ThemedText>
         </View>
-        <Ionicons name="checkmark-circle" size={24} color={primary} />
+        {account ? <Ionicons name="checkmark-circle" size={24} color={primary} /> : null}
       </Card>
 
       <ThemedText type="heading" style={styles.section}>
         Preferences
       </ThemedText>
       <Card>
+        {/* The only place the offline queue is visible. */}
         <View style={styles.row}>
-          <Ionicons name="cloud-offline-outline" size={22} color={primary} />
+          <Ionicons
+            name={waiting ? 'cloud-offline-outline' : 'cloud-done-outline'}
+            size={22}
+            color={primary}
+          />
           <View style={styles.rowCopy}>
-            <ThemedText style={styles.rowTitle}>Save readings offline</ThemedText>
+            <ThemedText style={styles.rowTitle}>
+              {waiting
+                ? `${waiting} reading${waiting > 1 ? 's' : ''} waiting on this phone`
+                : 'Everything you measured is shared'}
+            </ThemedText>
             <ThemedText tone="muted" style={styles.subtitle}>
-              Sync when a connection returns
+              {waiting
+                ? 'They upload on their own once a connection returns.'
+                : 'Readings taken offline upload as soon as you are back on.'}
             </ThemedText>
           </View>
-          <Switch value={offline} onValueChange={setOffline} trackColor={{ true: primary }} />
         </View>
-        <View style={styles.separator} />
+        <View style={[styles.separator, { backgroundColor: border }]} />
         <Row
           icon="speedometer-outline"
           title={calibrating ? 'Calibrating…' : 'Calibrate this phone'}
@@ -116,7 +132,7 @@ export default function Settings() {
             )
           }
         />
-        <View style={styles.separator} />
+        <View style={[styles.separator, { backgroundColor: border }]} />
         <Row
           icon="help-circle-outline"
           title="Measurement guide"
@@ -131,7 +147,7 @@ export default function Settings() {
         <Row
           icon="information-circle-outline"
           title="About Clearance"
-          subtitle="Progress demo · version 0.1"
+          subtitle={`Version ${Constants.expoConfig?.version ?? ''}`}
           onPress={() =>
             Alert.alert(
               'Clearance',
@@ -140,12 +156,14 @@ export default function Settings() {
           }
         />
       </Card>
-      <AppButton
-        label="Sign out"
-        icon="log-out-outline"
-        variant="secondary"
-        onPress={() => router.replace('/')}
-      />
+      {auth ? (
+        <AppButton
+          label="Sign out"
+          icon="log-out-outline"
+          variant="secondary"
+          onPress={() => void leave()}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -166,5 +184,5 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, gap: 2 },
   rowTitle: { fontWeight: '600' },
   subtitle: { fontSize: 12 },
-  separator: { height: 1, backgroundColor: '#DCE5E1' },
+  separator: { height: 1 },
 });

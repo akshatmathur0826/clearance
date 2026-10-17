@@ -12,32 +12,29 @@ import { useRampGradient } from '@/hooks/use-ramp-gradient';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 export default function RampMeasurement() {
-  const { venue = 'King Street Thai', venueId } = useLocalSearchParams<{
+  const { venue, venueId, newVenue } = useLocalSearchParams<{
     venue?: string;
     venueId?: string;
+    newVenue?: string;
   }>();
   const [active, setActive] = useState(false);
   const [run, setRun] = useState(0);
   const { available, degrees, ratio, stable: settled, calibrated } = useRampGradient(active, run);
+  // A sensor found missing drops back to the resting state rather than "Measuring…" forever.
+  const measuring = active && available !== false;
   const primary = useThemeColor({}, 'primary');
   const danger = useThemeColor({}, 'danger');
   const success = useThemeColor({}, 'success');
 
   const reading = degrees === null ? '--°' : `${degrees.toFixed(1)}°`;
   const verdict = ratio ? rampVerdict(ratio) : null;
-  // Tint only once the reading has settled, or the wedge flickers between
-  // pass and fail while the phone is still being put down.
+  // Tinted only once settled, so it does not flicker between pass and fail.
   const slopeColour = !settled ? primary : verdict?.ok === false ? danger : success;
-  /**
-   * The wedge mirrors the live reading, so the diagram is feedback rather than
-   * decoration. Before measuring starts it sits at a nominal angle — drawn
-   * flat it reads as broken. Clamped because past this it climbs out of the
-   * card.
-   */
-  const drawnAngle = active ? Math.min(degrees ?? 0, 20) : 8;
+  /** The wedge follows the reading; a nominal angle before measuring, clamped so it fits. */
+  const drawnAngle = measuring ? Math.min(degrees ?? 0, 20) : 8;
   const status = !available
     ? 'This device has no accelerometer'
-    : !active
+    : !measuring
       ? 'Rest the phone flat on the ramp'
       : settled
         ? 'Measured'
@@ -83,7 +80,7 @@ export default function RampMeasurement() {
             </View>
           ))}
         </View>
-        {!active ? (
+        {!measuring ? (
           <AppButton
             label="Start measurement"
             icon="speedometer-outline"
@@ -97,18 +94,16 @@ export default function RampMeasurement() {
             disabled={!settled}
             onPress={() => {
               const value = `${ratio} (${degrees?.toFixed(1)}°)`;
-              // Stop the sensor on the way out: left running it keeps sampling
-              // behind the review screen, and the reading it holds goes stale
-              // the moment the phone is picked up.
+              // Stop sampling once the reading is taken.
               setActive(false);
               router.push({
                 pathname: '/review',
-                params: { venue, venueId, kind: 'Ramp gradient', value },
+                params: { venue, venueId, newVenue, kind: 'Ramp gradient', value },
               });
             }}
           />
         )}
-        {active ? (
+        {measuring ? (
           <AppButton
             label="Measure again"
             variant="ghost"
@@ -138,16 +133,13 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   diagram: { width: 240, height: 104, marginBottom: Space.md, overflow: 'hidden' },
-  // Anchored at the foot of the slope and rotated about that point, so its top
-  // edge is the slope and its body is the ground beneath it.
-  // Its top edge is the slope and its body hangs below; the stage clips at the
-  // ground line, so what survives is exactly the wedge between the two.
+  // Rotated about the foot of the slope; the stage clips at the ground line,
+  // leaving the wedge.
   fill: {
     position: 'absolute',
     left: 0,
     top: 100,
-    // Wider and taller than the stage on purpose: the stage crops the far end
-    // square, so the shape reads as a ramp instead of a sheared block.
+    // Oversized so the stage crops the far end square.
     width: 320,
     height: 200,
     transformOrigin: 'left top',
