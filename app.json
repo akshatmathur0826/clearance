@@ -8,9 +8,11 @@
     "scheme": "clearance",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "au.edu.sydney.comp5216gp11.clearance",
       "supportsTablet": true
     },
     "android": {
+      "package": "au.edu.sydney.comp5216gp11.clearance",
       "adaptiveIcon": {
         "backgroundColor": "#0A7EA4",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -45,6 +47,17 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Clearance uses your location to show venues and measured entrances near you."
+        }
+      ],
+      [
+        "@reactvision/react-viro",
+        {
+          "android": {
+            "xRMode": ["AR"]
+          },
+          "ios": {
+            "cameraUsagePermission": "Clearance uses the camera and AR to measure doorway width."
+          }
         }
       ]
     ],
