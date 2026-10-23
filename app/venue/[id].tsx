@@ -13,13 +13,20 @@ import { useThemeColor } from '@/hooks/use-theme-color';
 import { type Measurement, useMeasurements } from '@/lib/measurements';
 import { toggleSaved, useSaved } from '@/lib/saved';
 import { confirmationsOf, isVerified, nameKey, useVenue } from '@/lib/venues';
-import { rampVerdict } from '@/lib/standards';
+import { doorwayFit, rampVerdict } from '@/lib/standards';
+import { useChairWidth } from '@/lib/chair-width';
 
 const shortDate = (time: number) =>
   new Date(time).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 
 /** Visitors' readings for one entrance. A failing ramp is named as well as coloured. */
-function Readings({ readings }: { readings: Measurement[] }) {
+function Readings({
+  readings,
+  chairWidth,
+}: {
+  readings: Measurement[];
+  chairWidth: number | null;
+}) {
   const primary = useThemeColor({}, 'primary');
   const danger = useThemeColor({}, 'danger');
   if (!readings.length) return null;
@@ -28,6 +35,8 @@ function Readings({ readings }: { readings: Measurement[] }) {
     <View style={styles.readings}>
       {readings.map((reading) => {
         const tooSteep = reading.rampRatio ? rampVerdict(reading.rampRatio)?.ok === false : false;
+        const fit =
+          reading.kind === 'doorway' ? doorwayFit(reading.doorwayWidthCm, chairWidth) : 'unknown';
         return (
           <View key={reading.id}>
             <View style={styles.reading}>
@@ -43,6 +52,13 @@ function Readings({ readings }: { readings: Measurement[] }) {
                 {[
                   reading.kind === 'ramp' ? 'Ramp' : 'Doorway',
                   tooSteep ? 'too steep' : null,
+                  reading.kind === 'doorway'
+                    ? fit === 'unknown'
+                      ? 'set chair width in Settings'
+                      : fit === 'fits'
+                        ? 'Fits your chair (width only)'
+                        : 'Too narrow for your chair'
+                    : null,
                   reading.pending ? 'on this phone' : shortDate(reading.createdAt),
                 ]
                   .filter(Boolean)
@@ -68,6 +84,7 @@ export default function VenueDetails() {
   const contributed = useMeasurements(venue?.id ?? '');
   const saved = useSaved().includes(id ?? '');
   const distanceTo = useDistance();
+  const chairWidth = useChairWidth();
   const primary = useThemeColor({}, 'primary');
   const border = useThemeColor({}, 'border');
   const danger = useThemeColor({}, 'danger');
@@ -202,6 +219,32 @@ export default function VenueDetails() {
                   </View>
                 );
               })()}
+              {entrance.doorwayWidthCm ? (
+                <View
+                  style={[
+                    styles.banner,
+                    {
+                      backgroundColor:
+                        (doorwayFit(entrance.doorwayWidthCm, chairWidth) === 'too-narrow'
+                          ? danger
+                          : primary) + '15',
+                    },
+                  ]}>
+                  <Ionicons name="resize-outline" size={20} color={primary} />
+                  <View style={styles.bannerCopy}>
+                    <ThemedText style={styles.bannerTitle}>
+                      {doorwayFit(entrance.doorwayWidthCm, chairWidth) === 'unknown'
+                        ? 'Set chair width in Settings to check fit'
+                        : doorwayFit(entrance.doorwayWidthCm, chairWidth) === 'fits'
+                          ? 'Fits your chair (width only)'
+                          : 'Too narrow for your chair'}
+                    </ThemedText>
+                    <ThemedText tone="muted" style={styles.small}>
+                      {`Doorway ${entrance.doorwayWidthCm} cm${chairWidth == null ? '' : ` · Chair ${chairWidth} cm`}`}
+                    </ThemedText>
+                  </View>
+                </View>
+              ) : null}
               <View style={styles.measurements}>
                 {entrance.doorwayWidthCm ? (
                   <View style={styles.measurement}>
@@ -226,7 +269,7 @@ export default function VenueDetails() {
                   </View>
                 ) : null}
               </View>
-              <Readings readings={readingsFor(entrance.name)} />
+              <Readings readings={readingsFor(entrance.name)} chairWidth={chairWidth} />
             </Card>
           ))}
           {added.map((name) => {
@@ -251,7 +294,7 @@ export default function VenueDetails() {
                     tone="success"
                   />
                 </View>
-                <Readings readings={readings} />
+                <Readings readings={readings} chairWidth={chairWidth} />
               </Card>
             );
           })}

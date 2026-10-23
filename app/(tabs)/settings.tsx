@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
 
 import { Screen } from '@/components/screen';
 import { AppButton, Card } from '@/components/ui';
@@ -13,6 +13,7 @@ import { useThemeColor } from '@/hooks/use-theme-color';
 import { clearCalibration, setCalibration, useCalibration } from '@/lib/calibration';
 import { auth, leave, useSession } from '@/lib/auth';
 import { useWaitingUploads } from '@/lib/measurements';
+import { saveChairWidth, useChairWidth } from '@/lib/chair-width';
 
 function Row({
   icon,
@@ -41,9 +42,44 @@ function Row({
     </Pressable>
   );
 }
-
 export default function Settings() {
   const [calibrating, setCalibrating] = useState(false);
+  const chairWidth = useChairWidth();
+  const [chairInput, setChairInput] = useState('');
+  const [savingChair, setSavingChair] = useState(false);
+  useEffect(() => {
+    let active = true;
+
+    Promise.resolve().then(() => {
+      if (active) {
+        setChairInput(chairWidth == null ? '' : String(chairWidth));
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [chairWidth]);
+  async function saveChair() {
+    const trimmed = chairInput.trim();
+    const value = Number(trimmed);
+    if (trimmed && (!Number.isFinite(value) || value <= 0 || value > 300)) {
+      Alert.alert('Invalid width', 'Enter a width between 1 and 300 cm.');
+      return;
+    }
+    setSavingChair(true);
+    try {
+      await saveChairWidth(trimmed ? value : null);
+      Alert.alert(
+        'Saved',
+        trimmed ? `Wheelchair width set to ${value} cm.` : 'Wheelchair width cleared.',
+      );
+    } catch {
+      Alert.alert('Could not save', 'Please try again.');
+    } finally {
+      setSavingChair(false);
+    }
+  }
   const waiting = useWaitingUploads();
   const border = useThemeColor({}, 'border');
   const { account } = useSession();
@@ -121,17 +157,31 @@ export default function Settings() {
           }
           onPress={calibrating ? () => {} : calibration ? clearCalibration : calibrate}
         />
-        <Row
-          icon="accessibility-outline"
-          title="Accessibility preferences"
-          subtitle="Set your minimum doorway width"
-          onPress={() =>
-            Alert.alert(
-              'Coming next',
-              'Personal accessibility preferences will be added after the progress demo.',
-            )
-          }
-        />
+        <View style={styles.chairSection}>
+          <ThemedText style={styles.rowTitle}>My wheelchair width (cm)</ThemedText>
+          <ThemedText tone="muted" style={styles.subtitle}>
+            Measure the widest part of the chair, including wheels. Doorway fit is a width-only
+            guide.
+          </ThemedText>
+          <View style={styles.chairControls}>
+            <TextInput
+              accessibilityLabel="Wheelchair width in centimetres"
+              keyboardType="decimal-pad"
+              placeholder="e.g. 70"
+              placeholderTextColor="#888888"
+              value={chairInput}
+              onChangeText={setChairInput}
+              style={[styles.chairInput, { borderColor: border, color: primary }]}
+            />
+            <AppButton
+              label={savingChair ? 'Saving…' : 'Save width'}
+              onPress={() => void saveChair()}
+            />
+          </View>
+          <ThemedText tone="muted" style={styles.subtitle}>
+            {chairWidth == null ? 'No width saved' : `Saved width: ${chairWidth} cm`}
+          </ThemedText>
+        </View>
         <View style={[styles.separator, { backgroundColor: border }]} />
         <Row
           icon="help-circle-outline"
@@ -185,4 +235,14 @@ const styles = StyleSheet.create({
   rowTitle: { fontWeight: '600' },
   subtitle: { fontSize: 12 },
   separator: { height: 1 },
+  chairSection: { gap: Space.sm, paddingVertical: Space.md },
+  chairControls: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  chairInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    minHeight: 48,
+    fontSize: 16,
+  },
 });
