@@ -15,26 +15,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { TopBar } from '@/components/top-bar';
 import { AppButton, Card, Field, Pill } from '@/components/ui';
-import { distanceBetween, formatDistance } from '@/constants/map';
+import { distanceBetween, formatDistance, NEAR_VENUE_M } from '@/constants/map';
 import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { addMeasurement, useReadingsByVenue } from '@/lib/measurements';
 import { rampVerdict } from '@/lib/standards';
-import { entranceNames, nameKey, type NewVenue, rememberVenue, useVenue } from '@/lib/venues';
-
-/** Beyond this distance from the venue's pin, the screen asks if it is the right place. */
-const NEAR_VENUE_M = 200;
-
-/** The place handed on from search, or undefined if it does not parse. */
-function parseVenue(json?: string): NewVenue | undefined {
-  if (!json) return undefined;
-  try {
-    return JSON.parse(json) as NewVenue;
-  } catch {
-    return undefined;
-  }
-}
+import { entranceNames, nameKey, parseVenue, rememberVenue, useVenue } from '@/lib/venues';
 
 export default function ReviewMeasurement() {
   const params = useLocalSearchParams<{

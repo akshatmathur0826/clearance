@@ -1,3 +1,5 @@
+import type { LiftSize, LiftStatus } from '@/lib/measurements';
+
 /**
  * AS 1428.1 puts the limit for a ramp at 1:14 — one unit of rise for every
  * fourteen of run. Ratios read backwards from most numbers: a larger run is a
@@ -52,4 +54,45 @@ export function doorwayFit(
   )
     return 'unknown';
   return doorwayWidthCm >= chairWidthCm ? 'fits' : 'too-narrow';
+}
+
+export type LiftVerdict = {
+  /** False when upper floors cannot be reached by someone who cannot use stairs. */
+  ok: boolean | null;
+  summary: string;
+  detail: string;
+};
+
+/**
+ * How a lift report reads to someone deciding whether to travel. P2 noted that
+ * getting through the door does not mean reaching the upper floors, so "no
+ * lift" is worded by its consequence, and a lift too small for a chair is not
+ * treated as a pass.
+ */
+export function liftVerdict(status: LiftStatus, size?: LiftSize): LiftVerdict {
+  if (status === 'single-level') {
+    return {
+      ok: true,
+      summary: 'Single level',
+      detail: 'Everything is on one floor, so no lift is needed',
+    };
+  }
+  if (status === 'none') {
+    return { ok: false, summary: 'No lift', detail: 'Upper floors can only be reached by stairs' };
+  }
+  if (size === 'wheelchair') {
+    return {
+      ok: true,
+      summary: 'Lift fits a wheelchair',
+      detail: 'Upper floors reachable by lift',
+    };
+  }
+  if (size === 'small') {
+    return {
+      ok: false,
+      summary: 'Lift is small',
+      detail: 'Fits people standing; a wheelchair may not fit',
+    };
+  }
+  return { ok: null, summary: 'Lift available', detail: 'Size not recorded' };
 }

@@ -16,7 +16,7 @@ export default function Explore() {
   // Nothing is selected until a pin is tapped, so the map opens on the whole
   // area rather than claiming one venue is the relevant one.
   const [selectedId, setSelectedId] = useState<string | undefined>();
-  const { granted } = useUserLocation();
+  const { granted, coordinate } = useUserLocation();
   const muted = useThemeColor({}, 'muted');
   const border = useThemeColor({}, 'border');
 
@@ -42,6 +42,7 @@ export default function Explore() {
         selectedId={selectedId}
         onSelect={(next) => setSelectedId(next.id)}
         showsUserLocation={granted}
+        userCoordinate={coordinate}
       />
 
       <VenuePreview venue={venue} />

@@ -18,6 +18,9 @@ export function regionAround(coordinate: Coordinate) {
   return { ...coordinate, latitudeDelta: FOCUS_DELTA, longitudeDelta: FOCUS_DELTA };
 }
 
+/** Beyond this distance from the venue's pin, saving a reading asks if it is the right place. */
+export const NEAR_VENUE_M = 200;
+
 const EARTH_RADIUS_M = 6371000;
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
