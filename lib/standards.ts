@@ -36,3 +36,20 @@ export function rampVerdict(ratio: string): RampVerdict | null {
     detail: `1:${run} · ${ok ? 'within' : 'steeper than'} the 1:${MAX_RAMP_RUN} Australian standard`,
   };
 }
+
+/** Width-only fit estimate; does not guarantee overall access or account for turning space. */
+export function doorwayFit(
+  doorwayWidthCm: number | null | undefined,
+  chairWidthCm: number | null | undefined,
+): 'fits' | 'too-narrow' | 'unknown' {
+  if (
+    doorwayWidthCm == null ||
+    chairWidthCm == null ||
+    !Number.isFinite(doorwayWidthCm) ||
+    !Number.isFinite(chairWidthCm) ||
+    doorwayWidthCm <= 0 ||
+    chairWidthCm <= 0
+  )
+    return 'unknown';
+  return doorwayWidthCm >= chairWidthCm ? 'fits' : 'too-narrow';
+}
