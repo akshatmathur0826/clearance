@@ -6,7 +6,7 @@ import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps
 import { DEFAULT_REGION, regionAround } from '@/constants/map';
 import { categoryIcon } from '@/constants/venues';
 import { useThemeColor } from '@/hooks/use-theme-color';
-import type { Venue } from '@/types';
+import type { Coordinate, Venue } from '@/types';
 
 /**
  * Google Maps on Android, Apple Maps on iOS.
@@ -21,9 +21,11 @@ export type VenueMapProps = {
   /** The venue drawn as the large pin; the map pans to it when it changes. */
   selectedId?: string;
   onSelect: (venue: Venue) => void;
-  /** Where the map opens. Defaults to the selected venue, else Newtown. */
+  /** Where the map opens. Defaults to the selected venue, then the user, else Newtown. */
   initialRegion?: Region;
   showsUserLocation?: boolean;
+  /** The user's position. The map centres on the first fix unless the view is already in use. */
+  userCoordinate?: Coordinate;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -33,6 +35,7 @@ export function VenueMap({
   onSelect,
   initialRegion,
   showsUserLocation = false,
+  userCoordinate,
   style,
 }: VenueMapProps) {
   const map = useRef<MapView>(null);
@@ -62,8 +65,26 @@ export function VenueMap({
   // MapView reads this once, so freeze it: later selections are handled by the
   // pan below, which animates instead of jumping.
   const [openingRegion] = useState<Region>(
-    () => initialRegion ?? (selected ? regionAround(selected.coordinate) : DEFAULT_REGION),
+    () =>
+      initialRegion ??
+      (selected
+        ? regionAround(selected.coordinate)
+        : userCoordinate
+          ? aroundUser(userCoordinate)
+          : DEFAULT_REGION),
   );
+
+  // The first fix usually arrives after the map has drawn, so pan to it once.
+  // Not if the user has touched the map or picked a venue by then: that would
+  // pull the view away from what they are looking at.
+  const centredOnUser = useRef(Boolean(userCoordinate));
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!userCoordinate || centredOnUser.current) return;
+    centredOnUser.current = true;
+    if (touched.current || selected || initialRegion) return;
+    map.current?.animateToRegion(aroundUser(userCoordinate), 350);
+  }, [userCoordinate, selected, initialRegion]);
 
   // Pan to whichever venue is selected, including selections made off the map.
   const firstRender = useRef(true);
@@ -78,7 +99,11 @@ export function VenueMap({
   }, [selected]);
 
   return (
-    <View style={[styles.wrap, { borderColor: border }, style]}>
+    <View
+      style={[styles.wrap, { borderColor: border }, style]}
+      onTouchStart={() => {
+        touched.current = true;
+      }}>
       <MapView
         ref={map}
         provider={provider}
@@ -118,6 +143,13 @@ export function VenueMap({
     </View>
   );
 }
+
+/** Centred on the user at the default zoom, so the nearby venues stay in view. */
+const aroundUser = (coordinate: Coordinate): Region => ({
+  ...coordinate,
+  latitudeDelta: DEFAULT_REGION.latitudeDelta,
+  longitudeDelta: DEFAULT_REGION.longitudeDelta,
+});
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, minHeight: 260, borderWidth: 1, borderRadius: 20, overflow: 'hidden' },

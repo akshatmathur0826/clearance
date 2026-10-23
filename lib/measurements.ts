@@ -8,6 +8,14 @@ import { db } from '@/lib/firebase';
 import type { NewVenue } from '@/lib/venues';
 import type { Coordinate } from '@/types';
 
+/** Whether upper floors can be reached. A single-level venue needs no lift. */
+export type LiftStatus = 'available' | 'none' | 'single-level';
+/** A visitor's judgement of the lift car, not a measurement. */
+export type LiftSize = 'wheelchair' | 'small' | 'unsure';
+
+/** The entrance name lift reports are filed under; they describe the venue, not an entrance. */
+export const LIFT_ENTRANCE = 'Lift';
+
 export type Measurement = {
   id: string;
   /** The id of the venue this reading belongs to. */
@@ -15,10 +23,14 @@ export type Measurement = {
   venueName: string;
   entranceName: string;
   notes?: string;
-  kind: 'ramp' | 'doorway';
+  kind: 'ramp' | 'doorway' | 'lift';
   rampRatio?: string;
   degrees?: number;
   doorwayWidthCm?: number;
+  /** Lift only. */
+  liftStatus?: LiftStatus;
+  /** Lift only, when `liftStatus` is `available`. */
+  liftSize?: LiftSize;
   createdAt: number;
   createdBy?: string;
   coordinate?: Coordinate;

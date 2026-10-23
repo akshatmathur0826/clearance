@@ -13,7 +13,7 @@ import { useThemeColor } from '@/hooks/use-theme-color';
 import { type Measurement, useMeasurements } from '@/lib/measurements';
 import { toggleSaved, useSaved } from '@/lib/saved';
 import { confirmationsOf, isVerified, nameKey, useVenue } from '@/lib/venues';
-import { doorwayFit, rampVerdict } from '@/lib/standards';
+import { doorwayFit, liftVerdict, rampVerdict } from '@/lib/standards';
 import { useChairWidth } from '@/lib/chair-width';
 
 const shortDate = (time: number) =>
@@ -78,6 +78,86 @@ function Readings({
   );
 }
 
+/**
+ * Whether upper floors can be reached. P2 noted that getting through the door
+ * does not guarantee it. The newest report is the headline; earlier ones are
+ * listed beneath, and a disagreement is said in words.
+ */
+function LiftSection({ reports, onRecord }: { reports: Measurement[]; onRecord: () => void }) {
+  const primary = useThemeColor({}, 'primary');
+  const danger = useThemeColor({}, 'danger');
+  const success = useThemeColor({}, 'success');
+  const latest = reports.find((report) => report.liftStatus);
+
+  if (!latest?.liftStatus) {
+    return (
+      <Card>
+        <View style={styles.emptyCard}>
+          <Ionicons name="swap-vertical-outline" size={26} color={primary} />
+          <ThemedText tone="muted" style={styles.emptyText}>
+            No one has said whether the upper floors here can be reached without stairs.
+          </ThemedText>
+        </View>
+        <AppButton label="Report the lift" icon="add-outline" variant="ghost" onPress={onRecord} />
+      </Card>
+    );
+  }
+
+  const verdict = liftVerdict(latest.liftStatus, latest.liftSize);
+  const tone = verdict.ok === null ? primary : verdict.ok ? success : danger;
+  const agrees = (report: Measurement) =>
+    report.liftStatus === latest.liftStatus &&
+    (latest.liftStatus !== 'available' || report.liftSize === latest.liftSize);
+  const disagreeing = reports.filter((report) => !agrees(report)).length;
+
+  return (
+    <Card>
+      <View style={[styles.banner, { backgroundColor: tone + '15' }]}>
+        <Ionicons
+          name={
+            verdict.ok === null ? 'help-circle' : verdict.ok ? 'checkmark-circle' : 'alert-circle'
+          }
+          size={20}
+          color={tone}
+        />
+        <View style={styles.bannerCopy}>
+          <ThemedText style={[styles.bannerTitle, { color: tone }]}>{verdict.summary}</ThemedText>
+          <ThemedText tone="muted" style={styles.small}>
+            {verdict.detail}
+          </ThemedText>
+        </View>
+      </View>
+      {disagreeing ? (
+        <ThemedText tone="muted" style={styles.small}>
+          {`${disagreeing} earlier report${disagreeing === 1 ? ' says' : 's say'} otherwise. Things may have changed; check the notes below.`}
+        </ThemedText>
+      ) : null}
+      <View style={styles.readings}>
+        {reports.map((report) =>
+          report.liftStatus ? (
+            <View key={report.id}>
+              <View style={styles.reading}>
+                <Ionicons name="swap-vertical-outline" size={18} color={primary} />
+                <ThemedText style={styles.readingValue}>
+                  {liftVerdict(report.liftStatus, report.liftSize).summary}
+                </ThemedText>
+                <ThemedText tone="muted" style={styles.small}>
+                  {report.pending ? 'on this phone' : shortDate(report.createdAt)}
+                </ThemedText>
+              </View>
+              {report.notes ? (
+                <ThemedText tone="muted" style={[styles.small, styles.readingNote]}>
+                  {report.notes}
+                </ThemedText>
+              ) : null}
+            </View>
+          ) : null,
+        )}
+      </View>
+    </Card>
+  );
+}
+
 export default function VenueDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const venue = useVenue(id);
@@ -106,13 +186,16 @@ export default function VenueDetails() {
     );
   }
 
+  // Lift reports describe the whole venue and get their own section.
+  const lifts = contributed.filter((reading) => reading.kind === 'lift');
+  const atEntrances = contributed.filter((reading) => reading.kind !== 'lift');
   // One card per entrance: readings join the seeded entrance of the same name,
   // and the rest are grouped by name.
   const readingsFor = (name: string) =>
-    contributed.filter((reading) => nameKey(reading.entranceName) === nameKey(name));
+    atEntrances.filter((reading) => nameKey(reading.entranceName) === nameKey(name));
   const seeded = new Set(venue.entrances.map((entrance) => nameKey(entrance.name)));
   const added: string[] = [];
-  for (const reading of contributed) {
+  for (const reading of atEntrances) {
     const key = nameKey(reading.entranceName);
     if (!seeded.has(key) && !added.some((name) => nameKey(name) === key)) {
       added.push(reading.entranceName);
@@ -298,6 +381,25 @@ export default function VenueDetails() {
               </Card>
             );
           })}
+          <View style={styles.sectionHeading}>
+            <View>
+              <ThemedText type="heading">Lift</ThemedText>
+              <ThemedText tone="muted" style={styles.small}>
+                {lifts.length
+                  ? `${lifts.length} report${lifts.length === 1 ? '' : 's'} from visitors`
+                  : 'Not recorded yet'}
+              </ThemedText>
+            </View>
+          </View>
+          <LiftSection
+            reports={lifts}
+            onRecord={() =>
+              router.push({
+                pathname: '/measure/lift',
+                params: { venue: venue.name, venueId: venue.id },
+              })
+            }
+          />
         </ScrollView>
         <View style={[styles.footer, { borderTopColor: border }]}>
           <AppButton

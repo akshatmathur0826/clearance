@@ -80,6 +80,15 @@ export default function ChooseMeasurement() {
             router.push({ pathname: '/measure/ramp', params: { venue, venueId, newVenue } })
           }
         />
+        <MeasurementOption
+          icon="swap-vertical-outline"
+          title="Lift"
+          description="Say whether upper floors can be reached, and how big the lift is."
+          badge="Quick report"
+          onPress={() =>
+            router.push({ pathname: '/measure/lift', params: { venue, venueId, newVenue } })
+          }
+        />
         <View style={[styles.tip, { backgroundColor: primary + '15' }]}>
           <Ionicons name="shield-checkmark-outline" size={22} color={primary} />
           <View style={styles.tipCopy}>

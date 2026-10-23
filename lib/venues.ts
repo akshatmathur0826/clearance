@@ -28,6 +28,16 @@ export function newVenueFrom(place: PlaceResult): NewVenue {
   };
 }
 
+/** The place handed on from search as a route param, or undefined if it does not parse. */
+export function parseVenue(json?: string): NewVenue | undefined {
+  if (!json) return undefined;
+  try {
+    return JSON.parse(json) as NewVenue;
+  } catch {
+    return undefined;
+  }
+}
+
 let cached: Venue[] | null = null;
 let inFlight: Promise<Venue[]> | null = null;
 /** Venues added on this phone that the server may not have yet. */
@@ -112,12 +122,16 @@ export const entranceLabel = (count: number) => `${count} entrance${count === 1 
 /** Entrance names are typed by hand, so compare them loosely. */
 export const nameKey = (name: string) => name.trim().toLowerCase();
 
-type Named = { entranceName: string };
+type Named = { entranceName: string; kind?: string };
+
+/** Lift reports describe the venue, so they never count as an entrance or confirm one. */
+const atEntrances = <T extends Named>(readings: T[]) =>
+  readings.filter((reading) => reading.kind !== 'lift');
 
 /** A venue's entrances by name: seeded ones first, then names visitors added. */
 export function entranceNames(venue: Venue, readings: Named[]): string[] {
   const names = venue.entrances.map((entrance) => entrance.name);
-  for (const reading of readings) {
+  for (const reading of atEntrances(readings)) {
     if (!names.some((name) => nameKey(name) === nameKey(reading.entranceName))) {
       names.push(reading.entranceName);
     }
@@ -130,7 +144,8 @@ export function confirmationsOf(venue: Venue, name: string, readings: Named[]): 
   const seeded = venue.entrances.find((entrance) => nameKey(entrance.name) === nameKey(name));
   return (
     (seeded?.confirmations ?? 0) +
-    readings.filter((reading) => nameKey(reading.entranceName) === nameKey(name)).length
+    atEntrances(readings).filter((reading) => nameKey(reading.entranceName) === nameKey(name))
+      .length
   );
 }
 

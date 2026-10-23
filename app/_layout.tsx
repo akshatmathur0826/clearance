@@ -42,6 +42,7 @@ export default function RootLayout() {
         <Stack.Screen name="measure/index" />
         <Stack.Screen name="measure/doorway" />
         <Stack.Screen name="measure/ramp" />
+        <Stack.Screen name="measure/lift" />
         <Stack.Screen name="review" />
       </Stack>
       <StatusBar style="auto" />
