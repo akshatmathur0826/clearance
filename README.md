@@ -246,7 +246,6 @@ A reading cannot be edited or deleted once recorded. The identical rewrite is wh
 
 - [ ] Attach an optional photo to a reading
 - [ ] Measure the AR scale correction on more phones (now one Android phone and one iPhone)
-- [ ] Show lift reports on the map preview card
 
 ## Current challenges
 
