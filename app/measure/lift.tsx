@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentProps, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,12 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { TopBar } from '@/components/top-bar';
 import { AppButton, Field } from '@/components/ui';
-import { distanceBetween, formatDistance, NEAR_VENUE_M } from '@/constants/map';
+import { formatDistance } from '@/constants/map';
 import { Space } from '@/constants/theme';
+import { useRevealOnFocus } from '@/hooks/use-reveal-on-focus';
+import { useSaveToVenue } from '@/hooks/use-save-to-venue';
 import { useThemeColor } from '@/hooks/use-theme-color';
-import { useUserLocation } from '@/hooks/use-user-location';
-import { addMeasurement, LIFT_ENTRANCE, type LiftSize, type LiftStatus } from '@/lib/measurements';
-import { parseVenue, rememberVenue, useVenue } from '@/lib/venues';
+import { LIFT_ENTRANCE, type LiftSize, type LiftStatus } from '@/lib/measurements';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -72,7 +71,7 @@ function Choice({
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={`${title}. ${description}`}
-      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       onPress={onPress}
       style={[
         styles.choice,
@@ -99,7 +98,7 @@ function Choice({
   );
 }
 
-/** Records whether a venue's upper floors can be reached. Saved directly: there is no entrance to name. */
+/** Whether a venue's upper floors can be reached. No review step: there is no entrance to name. */
 export default function LiftReport() {
   const params = useLocalSearchParams<{ venue?: string; venueId?: string; newVenue?: string }>();
   const venue = params.venue ?? '';
@@ -107,50 +106,28 @@ export default function LiftReport() {
   const [status, setStatus] = useState<LiftStatus | null>(null);
   const [size, setSize] = useState<LiftSize | null>(null);
   const [notes, setNotes] = useState('');
-  const [saving, setSaving] = useState(false);
-  const location = useUserLocation();
-  const known = useVenue(venueId);
-  // A searched place that is not a venue yet; the first reading creates it.
-  const pendingVenue = known ? undefined : parseVenue(params.newVenue);
-  const target = known ?? pendingVenue;
-  const away =
-    location.coordinate && target ? distanceBetween(location.coordinate, target.coordinate) : null;
-  const farAway = away !== null && away > NEAR_VENUE_M;
+  const { scroll, track, reveal } = useRevealOnFocus();
+  const { location, away, farAway, canSave, saving, save } = useSaveToVenue(
+    venueId,
+    params.newVenue,
+  );
   const primary = useThemeColor({}, 'primary');
   const danger = useThemeColor({}, 'danger');
   const complete = status !== null && (status !== 'available' || size !== null);
 
-  async function save() {
+  function saveReport() {
     if (!status) return;
-    setSaving(true);
-    try {
-      const destination = await addMeasurement({
-        venueKey: venueId,
+    void save(
+      {
         venueName: venue,
         entranceName: LIFT_ENTRANCE,
         notes: notes.trim() || undefined,
         kind: 'lift',
         liftStatus: status,
         liftSize: status === 'available' ? (size ?? undefined) : undefined,
-        coordinate: location.coordinate,
-        accuracyM: location.accuracy === undefined ? undefined : Math.round(location.accuracy),
-        place: pendingVenue,
-      });
-      if (pendingVenue) {
-        rememberVenue({ ...pendingVenue, id: venueId, entrances: [] });
-      }
-      Alert.alert(
-        'Lift report saved',
-        destination === 'shared'
-          ? 'It is on the map for everyone now.'
-          : 'It is saved on this phone and will upload on its own once you are back online.',
-        [{ text: 'Done', onPress: () => router.replace('/(tabs)') }],
-      );
-    } catch {
-      Alert.alert('Could not save', 'The report was not recorded. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+      },
+      'Lift report saved',
+    );
   }
 
   return (
@@ -162,6 +139,7 @@ export default function LiftReport() {
         <View style={styles.body}>
           <TopBar title="Lift" />
           <ScrollView
+            ref={scroll}
             style={styles.scroll}
             contentContainerStyle={styles.form}
             keyboardShouldPersistTaps="handled"
@@ -202,13 +180,16 @@ export default function LiftReport() {
                 </View>
               </View>
             ) : null}
-            <Field
-              label="Notes"
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="e.g. Key from reception, does not reach the mezzanine"
-              multiline
-            />
+            <View onLayout={track('notes')}>
+              <Field
+                label="Notes"
+                value={notes}
+                onChangeText={setNotes}
+                onFocus={reveal('notes')}
+                placeholder="e.g. Key from reception, does not reach the mezzanine"
+                multiline
+              />
+            </View>
             {location.coordinate ? (
               <View style={[styles.location, { backgroundColor: primary + '15' }]}>
                 <Ionicons
@@ -235,9 +216,9 @@ export default function LiftReport() {
               label="Save report"
               icon="cloud-upload-outline"
               loading={saving}
-              disabled={!complete || !venue || !venueId}
+              disabled={!complete || !venue || !canSave}
               style={styles.action}
-              onPress={save}
+              onPress={saveReport}
             />
           </View>
         </View>
