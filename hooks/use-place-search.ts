@@ -42,13 +42,14 @@ export function usePlaceSearch(query: string, near: Coordinate = DEFAULT_REGION)
           signal: controller.signal,
         });
         setState({ results, loading: false });
-      } catch (error) {
+      } catch {
         // An abort is the expected outcome of typing another character.
         if (controller.signal.aborted) return;
+        // The network's own message ("Failed to fetch") means nothing to a user.
         setState({
           results: [],
           loading: false,
-          error: error instanceof Error ? error.message : 'Search failed',
+          error: 'Could not search other places. Check your connection and try again.',
         });
       }
     }, DEBOUNCE_MS);
