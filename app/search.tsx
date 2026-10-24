@@ -42,7 +42,6 @@ export default function Search() {
   const { coordinate } = useUserLocation();
   const near = coordinate ?? DEFAULT_REGION;
 
-  // Venues we hold measurements for.
   const measured = useMemo(
     () =>
       venues.filter((venue) =>

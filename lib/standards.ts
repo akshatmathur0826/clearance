@@ -64,10 +64,10 @@ export type LiftVerdict = {
 };
 
 /**
- * How a lift report reads to someone deciding whether to travel. P2 noted that
- * getting through the door does not mean reaching the upper floors, so "no
- * lift" is worded by its consequence, and a lift too small for a chair is not
- * treated as a pass.
+ * How a lift report reads to someone deciding whether to travel. A study
+ * participant noted that getting through the door does not mean reaching the
+ * upper floors, so "no lift" is worded by its consequence, and a lift too small
+ * for a chair is not treated as a pass.
  */
 export function liftVerdict(status: LiftStatus, size?: LiftSize): LiftVerdict {
   if (status === 'single-level') {

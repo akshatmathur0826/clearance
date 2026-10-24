@@ -43,7 +43,7 @@ async function load(uid: string | null) {
   }
 }
 
-/** Adds or removes a venue. The screen updates first; a failed write is corrected on the next load. */
+/** Adds or removes a venue. The screen updates first; a failed write is fixed on the next load. */
 export async function toggleSaved(venueId: string): Promise<void> {
   ids = ids.includes(venueId) ? ids.filter((id) => id !== venueId) : [...ids, venueId];
   emit();

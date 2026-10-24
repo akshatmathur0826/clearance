@@ -62,17 +62,6 @@ export function dotsBetween(
   });
 }
 
-export function pointSpread(points: WorldPoint[]): number {
-  const centre = averagePoint(points);
-  if (!centre) return Number.POSITIVE_INFINITY;
-
-  return Math.max(
-    ...points.map((point) =>
-      Math.hypot(point[0] - centre[0], point[1] - centre[1], point[2] - centre[2]),
-    ),
-  );
-}
-
 export function isSensibleDoorwayWidth(widthCm: number): boolean {
   return widthCm >= MIN_DOORWAY_WIDTH_CM && widthCm <= MAX_DOORWAY_WIDTH_CM;
 }

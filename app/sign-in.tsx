@@ -22,8 +22,8 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 export default function Login() {
   const session = useSession();
   const [registering, setRegistering] = useState(false);
-  const [email, setEmail] = useState('demo@clearance.app');
-  const [password, setPassword] = useState('demo1234');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<string>();

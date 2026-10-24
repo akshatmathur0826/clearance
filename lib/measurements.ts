@@ -192,7 +192,10 @@ async function load(venueKey: string) {
   }
 }
 
-/** Reads every reading for the per-venue counts. Fine at this size; past a few thousand, keep counts on the venue. */
+/**
+ * Reads every reading for the per-venue counts. Fine at this size; past a few
+ * thousand, keep the counts on the venue instead.
+ */
 function loadEverything(): Promise<void> {
   everythingInFlight ??= (async () => {
     let found = everything.filter((item) => !item.pending);
