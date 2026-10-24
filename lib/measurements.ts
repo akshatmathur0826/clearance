@@ -1,6 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
-import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  query,
+  type QuerySnapshot,
+  setDoc,
+  where,
+} from 'firebase/firestore';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 import { auth } from '@/lib/auth';
@@ -149,13 +157,28 @@ export async function flushPending(): Promise<number> {
   return waiting.length;
 }
 
+/**
+ * Readings from a query. Firestore answers with writes it has queued but not
+ * yet sent, so those are marked as still waiting on this phone.
+ */
+function fromSnapshot(snapshot: QuerySnapshot): Measurement[] {
+  return snapshot.docs.map(
+    (entry) =>
+      ({
+        id: entry.id,
+        ...entry.data(),
+        pending: entry.metadata.hasPendingWrites || undefined,
+      }) as Measurement,
+  );
+}
+
 async function fetchShared(venueKey: string, fallback: Measurement[]): Promise<Measurement[]> {
   if (!db) return fallback;
   try {
     const snapshot = await getDocs(
       query(collection(db, COLLECTION), where('venueKey', '==', venueKey)),
     );
-    return snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }) as Measurement);
+    return fromSnapshot(snapshot);
   } catch {
     return fallback;
   }
@@ -202,7 +225,7 @@ function loadEverything(): Promise<void> {
     try {
       if (db) {
         const snapshot = await getDocs(collection(db, COLLECTION));
-        found = snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }) as Measurement);
+        found = fromSnapshot(snapshot);
       }
     } catch {
       // Offline: keep what was last read.
