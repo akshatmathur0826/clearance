@@ -55,7 +55,9 @@ export default function ChooseMeasurement() {
       <View style={styles.body}>
         <TopBar title="Add a measurement" />
         <View style={styles.intro}>
-          <ThemedText type="title">What are you measuring?</ThemedText>
+          <ThemedText accessibilityRole="header" type="title">
+            What are you measuring?
+          </ThemedText>
           <ThemedText tone="muted">
             {venue
               ? `Choose what to measure at ${venue}.`

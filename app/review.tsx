@@ -101,7 +101,9 @@ export default function ReviewMeasurement() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <View style={styles.heading}>
-              <ThemedText type="title">Check the details</ThemedText>
+              <ThemedText accessibilityRole="header" type="title">
+                Check the details
+              </ThemedText>
               <ThemedText tone="muted">
                 You can edit the entrance information before saving.
               </ThemedText>
@@ -158,15 +160,16 @@ export default function ReviewMeasurement() {
                 <ThemedText tone="muted" style={styles.small}>
                   Measuring one of these? Tap it so the readings add up.
                 </ThemedText>
-                <View style={styles.choices}>
+                <View accessibilityRole="radiogroup" style={styles.choices}>
                   {recorded.map((name) => {
                     const chosen = nameKey(name) === nameKey(entrance);
                     return (
                       <Pressable
                         key={nameKey(name)}
-                        accessibilityRole="button"
+                        accessibilityRole="radio"
                         accessibilityLabel={`Use ${name}`}
-                        aria-selected={chosen}
+                        aria-checked={chosen}
+                        hitSlop={2}
                         onPress={() => setEntrance(name)}
                         style={[
                           styles.choice,

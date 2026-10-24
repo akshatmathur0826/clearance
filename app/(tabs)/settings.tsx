@@ -77,6 +77,7 @@ export default function Settings() {
   const { account } = useSession();
   const calibration = useCalibration();
   const primary = useThemeColor({}, 'primary');
+  const onPrimary = useThemeColor({}, 'onPrimary');
 
   /** Records how this phone reads on a flat surface, to cancel the camera bump. */
   function calibrate() {
@@ -101,7 +102,7 @@ export default function Settings() {
     <Screen title="Settings" summary="Your profile and measurement preferences">
       <Card style={styles.profile}>
         <View style={[styles.avatar, { backgroundColor: primary }]}>
-          <ThemedText style={styles.initials}>
+          <ThemedText style={[styles.initials, { color: onPrimary }]}>
             {(account?.email ?? 'G').slice(0, 2).toUpperCase()}
           </ThemedText>
         </View>
@@ -114,7 +115,7 @@ export default function Settings() {
         {account ? <Ionicons name="checkmark-circle" size={24} color={primary} /> : null}
       </Card>
 
-      <ThemedText type="heading" style={styles.section}>
+      <ThemedText accessibilityRole="header" type="heading" style={styles.section}>
         Preferences
       </ThemedText>
       <Card>
@@ -177,7 +178,7 @@ export default function Settings() {
         />
       </Card>
 
-      <ThemedText type="heading" style={styles.section}>
+      <ThemedText accessibilityRole="header" type="heading" style={styles.section}>
         About
       </ThemedText>
       <Card>
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  initials: { color: 'white', fontWeight: '800' },
+  initials: { fontWeight: '800' },
   profileCopy: { flex: 1, gap: 2 },
   section: { marginTop: Space.sm },
   row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: Space.md },

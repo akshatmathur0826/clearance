@@ -74,6 +74,7 @@ export default function Search() {
             accessibilityRole="button"
             accessibilityLabel="Go back"
             onPress={() => router.back()}
+            hitSlop={4}
             style={styles.back}>
             <Ionicons name="arrow-back" size={25} color={primary} />
           </Pressable>
@@ -93,6 +94,7 @@ export default function Search() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
+                hitSlop={14}
                 onPress={() => setQuery('')}>
                 <Ionicons name="close-circle" size={20} color={muted} />
               </Pressable>
@@ -106,13 +108,15 @@ export default function Search() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets>
-          <ThemedText type="heading">
+          <ThemedText accessibilityRole="header" type="heading">
             {searching ? `${measured.length} measured` : 'Nearby venues'}
           </ThemedText>
 
           {measured.map((venue) => (
             <Pressable
               key={venue.id}
+              accessibilityRole="button"
+              accessibilityHint="Opens the venue's entrances and readings"
               onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.id } })}>
               <Card style={styles.result}>
                 <View style={[styles.resultIcon, { backgroundColor: primary + '15' }]}>
@@ -148,7 +152,9 @@ export default function Search() {
           {searching ? (
             <>
               <View style={styles.sectionHeading}>
-                <ThemedText type="heading">Not measured yet</ThemedText>
+                <ThemedText accessibilityRole="header" type="heading">
+                  Not measured yet
+                </ThemedText>
                 <ThemedText tone="muted" style={styles.attribution}>
                   © OpenStreetMap
                 </ThemedText>

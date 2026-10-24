@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -23,11 +23,18 @@ export default function RampMeasurement() {
   // A sensor found missing drops back to the resting state rather than "Measuring…" forever.
   const measuring = active && available !== false;
   const primary = useThemeColor({}, 'primary');
+  const onPrimary = useThemeColor({}, 'onPrimary');
   const danger = useThemeColor({}, 'danger');
   const success = useThemeColor({}, 'success');
 
   const reading = degrees === null ? '--°' : `${degrees.toFixed(1)}°`;
   const verdict = ratio ? rampVerdict(ratio) : null;
+
+  // Said aloud once it settles: someone using a screen reader cannot watch the number stop.
+  useEffect(() => {
+    if (settled && ratio)
+      AccessibilityInfo.announceForAccessibility(`Measured ${ratio}, ${reading}`);
+  }, [settled, ratio, reading]);
   // Tinted only once settled, so it does not flicker between pass and fail.
   const slopeColour = !settled ? primary : verdict?.ok === false ? danger : success;
   /** The wedge follows the reading; a nominal angle before measuring, clamped so it fits. */
@@ -74,7 +81,9 @@ export default function RampMeasurement() {
           ].map((text, index) => (
             <View key={text} style={styles.step}>
               <View style={[styles.number, { backgroundColor: primary }]}>
-                <ThemedText style={styles.numberText}>{index + 1}</ThemedText>
+                <ThemedText style={[styles.numberText, { color: onPrimary }]}>
+                  {index + 1}
+                </ThemedText>
               </View>
               <ThemedText style={styles.stepText}>{text}</ThemedText>
             </View>
@@ -162,7 +171,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  numberText: { color: 'white', fontWeight: '800' },
+  numberText: { fontWeight: '800' },
   stepText: { flex: 1 },
   calibrationNote: { textAlign: 'center' },
 });

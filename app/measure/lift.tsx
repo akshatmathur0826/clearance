@@ -145,7 +145,9 @@ export default function LiftReport() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <View style={styles.heading}>
-              <ThemedText type="title">Can upper floors be reached?</ThemedText>
+              <ThemedText accessibilityRole="header" type="title">
+                Can upper floors be reached?
+              </ThemedText>
               <ThemedText tone="muted">
                 {venue
                   ? `Getting through the door at ${venue} does not mean reaching every floor.`
@@ -166,7 +168,9 @@ export default function LiftReport() {
             </View>
             {status === 'available' ? (
               <View style={styles.group}>
-                <ThemedText type="heading">How big is the lift?</ThemedText>
+                <ThemedText accessibilityRole="header" type="heading">
+                  How big is the lift?
+                </ThemedText>
                 <View accessibilityRole="radiogroup" style={styles.group}>
                   {SIZES.map((option) => (
                     <Choice

@@ -386,7 +386,7 @@ export default function DoorwayMeasurement() {
           ) : (
             <Ionicons name="camera-outline" size={48} color="#FFFFFF" />
           )}
-          <ThemedText type="title" style={styles.lightText}>
+          <ThemedText accessibilityRole="header" type="title" style={styles.lightText}>
             Doorway measurement
           </ThemedText>
           <ThemedText style={styles.fallbackMessage}>{message}</ThemedText>
@@ -462,6 +462,7 @@ export default function DoorwayMeasurement() {
             accessibilityRole="button"
             accessibilityLabel="Delete measurement"
             onPress={reset}
+            hitSlop={4}
             style={styles.trashButton}>
             <Ionicons name="trash" size={18} color="#FFFFFF" />
           </Pressable>

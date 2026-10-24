@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import {
+  AccessibilityInfo,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -44,13 +45,19 @@ export default function Login() {
   async function submit() {
     setSubmitted(true);
     setFailure(undefined);
-    if (!EMAIL.test(email) || password.length < 6) return;
+    if (!EMAIL.test(email) || password.length < 6) {
+      AccessibilityInfo.announceForAccessibility('Check the email and password fields.');
+      return;
+    }
 
     setLoading(true);
     const problem = await (registering ? register(email, password) : signIn(email, password));
     setLoading(false);
     // On success the session listener swaps this screen for the map.
-    if (problem) setFailure(problem);
+    if (problem) {
+      setFailure(problem);
+      AccessibilityInfo.announceForAccessibility(problem);
+    }
   }
 
   return (
@@ -73,7 +80,7 @@ export default function Login() {
 
           <View style={styles.form}>
             <View style={styles.welcome}>
-              <ThemedText type="title">
+              <ThemedText accessibilityRole="header" type="title">
                 {registering ? 'Create an account' : 'Welcome back'}
               </ThemedText>
               <ThemedText tone="muted">
@@ -105,6 +112,7 @@ export default function Login() {
                   accessibilityRole="button"
                   accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
                   onPress={() => setShowPassword((value) => !value)}
+                  hitSlop={4}
                   style={styles.eye}>
                   <Ionicons
                     name={showPassword ? 'eye-off-outline' : 'eye-outline'}

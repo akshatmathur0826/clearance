@@ -32,6 +32,8 @@ export default function Favourites() {
       {kept.map((venue) => (
         <Pressable
           key={venue.id}
+          accessibilityRole="button"
+          accessibilityHint="Opens the venue's entrances and readings"
           onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.id } })}>
           <Card style={styles.card}>
             <View style={[styles.icon, { backgroundColor: primary + '15' }]}>

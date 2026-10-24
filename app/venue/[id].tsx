@@ -37,27 +37,32 @@ function Readings({
         const tooSteep = reading.rampRatio ? rampVerdict(reading.rampRatio)?.ok === false : false;
         const fit =
           reading.kind === 'doorway' ? doorwayFit(reading.doorwayWidthCm, chairWidth) : 'unknown';
+        const value = reading.rampRatio ?? `${reading.doorwayWidthCm} cm`;
+        const meta = [
+          reading.kind === 'ramp' ? 'Ramp' : 'Doorway',
+          tooSteep ? 'too steep' : null,
+          fit === 'fits' ? 'fits your chair' : null,
+          fit === 'too-narrow' ? 'too narrow for your chair' : null,
+          reading.pending ? 'on this phone' : shortDate(reading.createdAt),
+        ]
+          .filter(Boolean)
+          .join(' · ');
         return (
           <View key={reading.id}>
-            <View style={styles.reading}>
+            <View
+              style={styles.reading}
+              accessible
+              accessibilityLabel={`${value}, ${meta.replaceAll(' · ', ', ')}`}>
               <Ionicons
                 name={reading.kind === 'ramp' ? 'trending-up-outline' : 'resize-outline'}
                 size={18}
                 color={tooSteep ? danger : primary}
               />
               <ThemedText style={[styles.readingValue, tooSteep ? { color: danger } : null]}>
-                {reading.rampRatio ?? `${reading.doorwayWidthCm} cm`}
+                {value}
               </ThemedText>
               <ThemedText tone="muted" style={styles.small}>
-                {[
-                  reading.kind === 'ramp' ? 'Ramp' : 'Doorway',
-                  tooSteep ? 'too steep' : null,
-                  fit === 'fits' ? 'fits your chair' : null,
-                  fit === 'too-narrow' ? 'too narrow for your chair' : null,
-                  reading.pending ? 'on this phone' : shortDate(reading.createdAt),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {meta}
               </ThemedText>
             </View>
 
@@ -85,8 +90,18 @@ function FitBanner({
   const danger = useThemeColor({}, 'danger');
   const fit = doorwayFit(doorwayWidthCm, chairWidth);
   const tone = fit === 'too-narrow' ? danger : primary;
+  const title =
+    fit === 'unknown'
+      ? 'Set your chair width in Settings to check the fit'
+      : fit === 'fits'
+        ? 'Fits your chair (width only)'
+        : 'Too narrow for your chair';
+  const detail = `Doorway ${doorwayWidthCm} cm${chairWidth == null ? '' : ` · Chair ${chairWidth} cm`}`;
   return (
-    <View style={[styles.banner, { backgroundColor: tone + '15' }]}>
+    <View
+      style={[styles.banner, { backgroundColor: tone + '15' }]}
+      accessible
+      accessibilityLabel={`${title}. ${detail.replace(' · ', ', ')}`}>
       <Ionicons
         name={fit === 'too-narrow' ? 'alert-circle' : 'resize-outline'}
         size={20}
@@ -94,14 +109,10 @@ function FitBanner({
       />
       <View style={styles.bannerCopy}>
         <ThemedText style={[styles.bannerTitle, fit === 'too-narrow' ? { color: danger } : null]}>
-          {fit === 'unknown'
-            ? 'Set your chair width in Settings to check the fit'
-            : fit === 'fits'
-              ? 'Fits your chair (width only)'
-              : 'Too narrow for your chair'}
+          {title}
         </ThemedText>
         <ThemedText tone="muted" style={styles.small}>
-          {`Doorway ${doorwayWidthCm} cm${chairWidth == null ? '' : ` · Chair ${chairWidth} cm`}`}
+          {detail}
         </ThemedText>
       </View>
     </View>
@@ -142,7 +153,10 @@ function LiftSection({ reports, onRecord }: { reports: Measurement[]; onRecord: 
 
   return (
     <Card>
-      <View style={[styles.banner, { backgroundColor: tone + '15' }]}>
+      <View
+        style={[styles.banner, { backgroundColor: tone + '15' }]}
+        accessible
+        accessibilityLabel={`${verdict.summary}. ${verdict.detail.replaceAll(' · ', ', ')}`}>
         <Ionicons
           name={
             verdict.ok === null ? 'help-circle' : verdict.ok ? 'checkmark-circle' : 'alert-circle'
@@ -166,7 +180,10 @@ function LiftSection({ reports, onRecord }: { reports: Measurement[]; onRecord: 
         {reports.map((report) =>
           report.liftStatus ? (
             <View key={report.id}>
-              <View style={styles.reading}>
+              <View
+                style={styles.reading}
+                accessible
+                accessibilityLabel={`${liftVerdict(report.liftStatus, report.liftSize).summary}, ${report.pending ? 'on this phone' : shortDate(report.createdAt)}`}>
                 <Ionicons name="swap-vertical-outline" size={18} color={primary} />
                 <ThemedText style={styles.readingValue}>
                   {liftVerdict(report.liftStatus, report.liftSize).summary}
@@ -243,6 +260,7 @@ export default function VenueDetails() {
               accessibilityRole="button"
               accessibilityLabel={saved ? 'Remove from saved' : 'Save venue'}
               onPress={() => void toggleSaved(venue.id)}
+              hitSlop={4}
               style={styles.headerButton}>
               <Ionicons name={saved ? 'heart' : 'heart-outline'} size={25} color={primary} />
             </Pressable>
@@ -254,7 +272,9 @@ export default function VenueDetails() {
               <Ionicons name={categoryIcon(venue.category)} size={30} color={primary} />
             </View>
             <View style={styles.heroCopy}>
-              <ThemedText type="title">{venue.name}</ThemedText>
+              <ThemedText accessibilityRole="header" type="title">
+                {venue.name}
+              </ThemedText>
               <ThemedText tone="muted">
                 {[venue.category, distanceTo(venue.coordinate)].filter(Boolean).join(' · ')}
               </ThemedText>
@@ -270,7 +290,9 @@ export default function VenueDetails() {
           </View>
           <View style={styles.sectionHeading}>
             <View>
-              <ThemedText type="heading">Entrances</ThemedText>
+              <ThemedText accessibilityRole="header" type="heading">
+                Entrances
+              </ThemedText>
               <ThemedText tone="muted" style={styles.small}>
                 {entranceCount
                   ? `${entranceCount} entrance${entranceCount === 1 ? '' : 's'} recorded`
@@ -298,7 +320,9 @@ export default function VenueDetails() {
                     <Ionicons name="enter-outline" size={20} color={primary} />
                   </View>
                   <View style={styles.cardCopy}>
-                    <ThemedText type="heading">{entrance.name}</ThemedText>
+                    <ThemedText accessibilityRole="header" type="heading">
+                      {entrance.name}
+                    </ThemedText>
                     <ThemedText tone="muted" style={styles.small}>
                       {entrance.location}
                     </ThemedText>
@@ -315,7 +339,10 @@ export default function VenueDetails() {
                 if (!verdict) return null;
                 const tone = verdict.ok ? success : danger;
                 return (
-                  <View style={[styles.banner, { backgroundColor: tone + '15' }]}>
+                  <View
+                    style={[styles.banner, { backgroundColor: tone + '15' }]}
+                    accessible
+                    accessibilityLabel={`${verdict.summary}. ${verdict.detail.replaceAll(' · ', ', ')}`}>
                     <Ionicons
                       name={verdict.ok ? 'checkmark-circle' : 'alert-circle'}
                       size={20}
@@ -337,7 +364,10 @@ export default function VenueDetails() {
               ) : null}
               <View style={styles.measurements}>
                 {entrance.doorwayWidthCm ? (
-                  <View style={styles.measurement}>
+                  <View
+                    style={styles.measurement}
+                    accessible
+                    accessibilityLabel={`Doorway width ${entrance.doorwayWidthCm} cm`}>
                     <Ionicons name="resize-outline" size={20} color={primary} />
                     <View>
                       <ThemedText tone="muted" style={styles.small}>
@@ -348,7 +378,10 @@ export default function VenueDetails() {
                   </View>
                 ) : null}
                 {entrance.rampRatio ? (
-                  <View style={styles.measurement}>
+                  <View
+                    style={styles.measurement}
+                    accessible
+                    accessibilityLabel={`Ramp gradient ${entrance.rampRatio}`}>
                     <Ionicons name="trending-up-outline" size={20} color={primary} />
                     <View>
                       <ThemedText tone="muted" style={styles.small}>
@@ -372,7 +405,9 @@ export default function VenueDetails() {
                       <Ionicons name="enter-outline" size={20} color={primary} />
                     </View>
                     <View style={styles.cardCopy}>
-                      <ThemedText type="heading">{name}</ThemedText>
+                      <ThemedText accessibilityRole="header" type="heading">
+                        {name}
+                      </ThemedText>
                       <ThemedText tone="muted" style={styles.small}>
                         Added by visitors
                       </ThemedText>
@@ -390,7 +425,9 @@ export default function VenueDetails() {
           })}
           <View style={styles.sectionHeading}>
             <View>
-              <ThemedText type="heading">Lift</ThemedText>
+              <ThemedText accessibilityRole="header" type="heading">
+                Lift
+              </ThemedText>
               <ThemedText tone="muted" style={styles.small}>
                 {lifts.length
                   ? `${lifts.length} report${lifts.length === 1 ? '' : 's'} from visitors`
