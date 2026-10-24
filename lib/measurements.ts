@@ -201,9 +201,11 @@ async function load(venueKey: string) {
     emit();
   };
 
-  // Show what is already known first: offline, the read and the upload each
-  // take seconds to give up.
-  let shared = (cache[venueKey] ?? []).filter((item) => !item.pending);
+  // Show what is already known first, including what the map has loaded:
+  // the read takes a moment online, and seconds to give up offline.
+  let shared = (cache[venueKey] ?? everything.filter((item) => item.venueKey === venueKey)).filter(
+    (item) => !item.pending,
+  );
   await publish(shared);
   shared = await fetchShared(venueKey, shared);
   await publish(shared);
