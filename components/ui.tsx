@@ -75,6 +75,7 @@ export function AppButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
       style={({ pressed }) => [
@@ -125,7 +126,7 @@ export function Field({
         {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
       </View>
       {error ? (
-        <ThemedText tone="danger" style={styles.error}>
+        <ThemedText tone="danger" accessibilityLiveRegion="polite" style={styles.error}>
           {error}
         </ThemedText>
       ) : null}

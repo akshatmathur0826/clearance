@@ -9,7 +9,7 @@ import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { liftVerdict, rampVerdict } from '@/lib/standards';
 import { type Measurement, useReadingsByVenue } from '@/lib/measurements';
-import { entranceNames, isVerified } from '@/lib/venues';
+import { entranceLabel, entranceNames, isVerified } from '@/lib/venues';
 import type { Venue } from '@/types';
 
 /** Headline numbers: the widest doorway, and the seeded ramp or else the latest measured. */
@@ -29,6 +29,9 @@ function summarise(venue: Venue, readings: Measurement[]) {
   };
 }
 
+/** A dash reads as "dash"; say what it means. */
+const spoken = (value: string) => (value === '—' ? 'not measured' : value);
+
 /** The newest lift report, in the same words as the venue screen. Readings come newest first. */
 function LiftLine({ readings }: { readings: Measurement[] }) {
   const primary = useThemeColor({}, 'primary');
@@ -40,7 +43,7 @@ function LiftLine({ readings }: { readings: Measurement[] }) {
   const verdict = liftVerdict(latest.liftStatus, latest.liftSize);
   const tone = verdict.ok === null ? primary : verdict.ok ? success : danger;
   return (
-    <View style={styles.lift}>
+    <View style={styles.lift} accessible accessibilityLabel={verdict.summary}>
       <Ionicons
         name={
           verdict.ok === null ? 'help-circle' : verdict.ok ? 'checkmark-circle' : 'alert-circle'
@@ -98,14 +101,16 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
       {measured ? (
         <>
           <View style={styles.metrics}>
-            <View>
+            <View accessible accessibilityLabel={`Widest doorway ${spoken(doorway)}`}>
               <ThemedText tone="muted" style={styles.metricLabel}>
                 Doorway
               </ThemedText>
               <ThemedText style={styles.metricValue}>{doorway}</ThemedText>
             </View>
             <View style={[styles.metricDivider, { backgroundColor: border }]} />
-            <View>
+            <View
+              accessible
+              accessibilityLabel={`Ramp ${spoken(ramp)}${tooSteep ? ', too steep for most wheelchairs' : ''}`}>
               <ThemedText tone="muted" style={styles.metricLabel}>
                 Ramp
               </ThemedText>
@@ -121,7 +126,7 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
               </View>
             </View>
             <View style={[styles.metricDivider, { backgroundColor: border }]} />
-            <View>
+            <View accessible accessibilityLabel={entranceLabel(Number(entrances))}>
               <ThemedText tone="muted" style={styles.metricLabel}>
                 Entrances
               </ThemedText>

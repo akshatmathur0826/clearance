@@ -271,7 +271,7 @@ A reading cannot be edited or deleted once recorded. The identical rewrite is wh
 
 - One branch per piece of work, then a pull request: `feature/chair-width`.
 - Screens are plain functions in `app/`; the filename is the route. Wrap content in `Screen` for the safe area and title.
-- Set `accessibilityRole` and `accessibilityLabel` on anything interactive, keep touch targets at least 44 px, and never signal pass or fail by colour alone.
+- Set `accessibilityRole` and `accessibilityLabel` on anything interactive, keep touch targets at least 44 pt (48 dp on Android; `hitSlop` can make up the difference), mark section titles as headers, and never signal pass or fail by colour alone.
 - Use the theme tokens in `constants/theme.ts` through `useThemeColor`, not raw colours, so screens work in light and dark mode.
 - Shared types go in `types/index.ts`.
 - Never commit `.env`, keys, `node_modules` or build output.

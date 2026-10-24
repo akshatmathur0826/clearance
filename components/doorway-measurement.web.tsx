@@ -16,7 +16,9 @@ export default function DoorwayMeasurementWeb() {
       <View style={styles.body}>
         <Card style={styles.card}>
           <Ionicons name="phone-portrait-outline" size={48} color={primary} />
-          <ThemedText type="title">Use a supported phone</ThemedText>
+          <ThemedText accessibilityRole="header" type="title">
+            Use a supported phone
+          </ThemedText>
           <ThemedText tone="muted" style={styles.message}>
             Doorway measurement uses ARKit on iOS and ARCore on Android, so it is not available in
             the web version.

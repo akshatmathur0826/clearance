@@ -24,7 +24,7 @@ export const Colors = {
     /** Cards and grouped rows, to lift them off `background` */
     surface: '#FFFFFF',
     /** Secondary text: captions, timestamps, helper copy */
-    muted: '#61706B',
+    muted: '#56645F',
     /** UI feedback only — errors, destructive actions */
     danger: '#A63D2E',
     /** UI feedback only — saved, confirmed */

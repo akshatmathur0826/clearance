@@ -14,10 +14,11 @@ export function TopBar({ title, action }: { title: string; action?: React.ReactN
         accessibilityRole="button"
         accessibilityLabel="Go back"
         onPress={() => router.back()}
+        hitSlop={4}
         style={styles.back}>
         <Ionicons name="arrow-back" size={24} color={primary} />
       </Pressable>
-      <ThemedText type="heading" numberOfLines={1} style={styles.title}>
+      <ThemedText type="heading" accessibilityRole="header" numberOfLines={1} style={styles.title}>
         {title}
       </ThemedText>
       <View style={styles.action}>{action}</View>
