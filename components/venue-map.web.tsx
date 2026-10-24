@@ -34,7 +34,7 @@ export function VenueMap({ venues, selectedId, onSelect, style }: VenueMapProps)
             <Pressable
               key={venue.id}
               accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
+              aria-selected={isSelected}
               accessibilityLabel={`${venue.name}, ${venue.category}`}
               onPress={() => onSelect(venue)}
               style={[

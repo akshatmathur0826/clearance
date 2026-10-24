@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,13 +14,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { TopBar } from '@/components/top-bar';
 import { AppButton, Card, Field, Pill } from '@/components/ui';
-import { distanceBetween, formatDistance, NEAR_VENUE_M } from '@/constants/map';
+import { formatDistance } from '@/constants/map';
 import { Space } from '@/constants/theme';
+import { useRevealOnFocus } from '@/hooks/use-reveal-on-focus';
+import { useSaveToVenue } from '@/hooks/use-save-to-venue';
 import { useThemeColor } from '@/hooks/use-theme-color';
-import { useUserLocation } from '@/hooks/use-user-location';
-import { addMeasurement, useReadingsByVenue } from '@/lib/measurements';
+import { useReadingsByVenue } from '@/lib/measurements';
 import { rampVerdict } from '@/lib/standards';
-import { entranceNames, nameKey, parseVenue, rememberVenue, useVenue } from '@/lib/venues';
+import { entranceNames, nameKey } from '@/lib/venues';
 
 export default function ReviewMeasurement() {
   const params = useLocalSearchParams<{
@@ -39,18 +39,14 @@ export default function ReviewMeasurement() {
   // Empty, not prefilled: readings confirm an entrance by its name.
   const [entrance, setEntrance] = useState('');
   const [notes, setNotes] = useState('');
-  const [saving, setSaving] = useState(false);
-  const location = useUserLocation();
-  const known = useVenue(venueId);
+  const { scroll, track, reveal } = useRevealOnFocus();
+  const { location, known, away, farAway, canSave, saving, save } = useSaveToVenue(
+    venueId,
+    params.newVenue,
+  );
   const byVenue = useReadingsByVenue();
   // Picking a recorded name, rather than typing one, is what makes readings add up.
   const recorded = known ? entranceNames(known, byVenue.get(known.id) ?? []) : [];
-  // A searched place that is not a venue yet; the first reading creates it.
-  const pendingVenue = known ? undefined : parseVenue(params.newVenue);
-  const target = known ?? pendingVenue;
-  const away =
-    location.coordinate && target ? distanceBetween(location.coordinate, target.coordinate) : null;
-  const farAway = away !== null && away > NEAR_VENUE_M;
   const gps = location.accuracy ? `GPS accurate to about ${Math.round(location.accuracy)} m` : null;
   const primary = useThemeColor({}, 'primary');
   const border = useThemeColor({}, 'border');
@@ -59,38 +55,20 @@ export default function ReviewMeasurement() {
   const success = useThemeColor({}, 'success');
   const verdict = kind.includes('Ramp') ? rampVerdict(value) : null;
 
-  async function save() {
-    setSaving(true);
-    try {
-      const isRamp = kind.includes('Ramp');
-      const destination = await addMeasurement({
-        venueKey: venueId,
+  function saveReading() {
+    const isRamp = kind.includes('Ramp');
+    void save(
+      {
         venueName: venue,
-        entranceName: entrance.trim() || 'Unnamed entrance',
+        entranceName: entrance.trim(),
         notes: notes.trim() || undefined,
         kind: isRamp ? 'ramp' : 'doorway',
         rampRatio: isRamp ? value.split(' ')[0] : undefined,
         degrees: isRamp ? Number(/\(([\d.]+)°\)/.exec(value)?.[1]) || undefined : undefined,
         doorwayWidthCm: isRamp ? undefined : Number.parseInt(value, 10) || undefined,
-        coordinate: location.coordinate,
-        accuracyM: location.accuracy === undefined ? undefined : Math.round(location.accuracy),
-        place: pendingVenue,
-      });
-      if (pendingVenue) {
-        rememberVenue({ ...pendingVenue, id: venueId, entrances: [] });
-      }
-      Alert.alert(
-        'Measurement saved',
-        destination === 'shared'
-          ? 'It is on the map for everyone now.'
-          : 'It is saved on this phone and will upload on its own once you are back online.',
-        [{ text: 'Done', onPress: () => router.replace('/(tabs)') }],
-      );
-    } catch {
-      Alert.alert('Could not save', 'The reading was not recorded. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+      },
+      'Measurement saved',
+    );
   }
 
   if (!kind || !value) {
@@ -117,6 +95,7 @@ export default function ReviewMeasurement() {
         <View style={styles.body}>
           <TopBar title="Review measurement" />
           <ScrollView
+            ref={scroll}
             style={styles.scroll}
             contentContainerStyle={styles.form}
             keyboardShouldPersistTaps="handled"
@@ -165,12 +144,15 @@ export default function ReviewMeasurement() {
               placeholder="No venue"
               error={venue ? undefined : 'Start from a venue to save this reading.'}
             />
-            <Field
-              label="Entrance name"
-              value={entrance}
-              onChangeText={setEntrance}
-              placeholder="e.g. Main entrance"
-            />
+            <View onLayout={track('entrance')}>
+              <Field
+                label="Entrance name"
+                value={entrance}
+                onChangeText={setEntrance}
+                onFocus={reveal('entrance')}
+                placeholder="e.g. Main entrance"
+              />
+            </View>
             {recorded.length ? (
               <View style={styles.recorded}>
                 <ThemedText tone="muted" style={styles.small}>
@@ -184,7 +166,7 @@ export default function ReviewMeasurement() {
                         key={nameKey(name)}
                         accessibilityRole="button"
                         accessibilityLabel={`Use ${name}`}
-                        accessibilityState={{ selected: chosen }}
+                        aria-selected={chosen}
                         onPress={() => setEntrance(name)}
                         style={[
                           styles.choice,
@@ -203,13 +185,16 @@ export default function ReviewMeasurement() {
                 </View>
               </View>
             ) : null}
-            <Field
-              label="Notes"
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Where is this entrance?"
-              multiline
-            />
+            <View onLayout={track('notes')}>
+              <Field
+                label="Notes"
+                value={notes}
+                onChangeText={setNotes}
+                onFocus={reveal('notes')}
+                placeholder="Where is this entrance?"
+                multiline
+              />
+            </View>
             <View style={[styles.location, { backgroundColor: primary + '15' }]}>
               <Ionicons name="location-outline" size={21} color={farAway ? danger : primary} />
               <View style={styles.locationCopy}>
@@ -253,9 +238,9 @@ export default function ReviewMeasurement() {
               label="Save reading"
               icon="cloud-upload-outline"
               loading={saving}
-              disabled={!entrance.trim() || !venue || !venueId}
+              disabled={!entrance.trim() || !venue || !canSave}
               style={styles.action}
-              onPress={save}
+              onPress={saveReading}
             />
           </View>
         </View>

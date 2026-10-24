@@ -220,6 +220,13 @@ export const VENUES: Venue[] = [
         rampRatio: '1:13',
         confirmations: 1,
       },
+      {
+        id: 'side',
+        name: 'Side door',
+        location: 'Laneway off Shepherd Street',
+        doorwayWidthCm: 66,
+        confirmations: 1,
+      },
     ],
   },
   {
@@ -284,8 +291,8 @@ export const READINGS: Omit<Measurement, 'pending' | 'place'>[] = [
     coordinate: { latitude: -33.89072, longitude: 151.19183 },
     accuracyM: 7,
   },
-  // Lift reports: one that passes, one that fails, and one disputed, so each
-  // state of the venue screen's lift section can be shown.
+  // Lift reports covering every state of the venue screen's lift section:
+  // fits a wheelchair, no lift, disputed, single level and size unknown.
   {
     id: 'seed-library-lift',
     venueKey: 'newtown-library',
@@ -310,6 +317,31 @@ export const READINGS: Omit<Measurement, 'pending' | 'place'>[] = [
     createdAt: at('2026-10-13T15:10:00+11:00'),
     coordinate: { latitude: -33.89352, longitude: 151.18297 },
     accuracyM: 6,
+  },
+  {
+    id: 'seed-thai-lift',
+    venueKey: 'king-st-thai',
+    venueName: 'King Street Thai',
+    entranceName: 'Lift',
+    notes: 'One dining room at street level.',
+    kind: 'lift',
+    liftStatus: 'single-level',
+    createdAt: at('2026-10-14T19:05:00+11:00'),
+    coordinate: { latitude: -33.89441, longitude: 151.18062 },
+    accuracyM: 9,
+  },
+  {
+    id: 'seed-glebe-lift',
+    venueKey: 'glebe-picture-house',
+    venueName: 'Glebe Point Picture House',
+    entranceName: 'Lift',
+    notes: 'Lift to the upstairs cinemas; staff were using it, so I did not see inside.',
+    kind: 'lift',
+    liftStatus: 'available',
+    liftSize: 'unsure',
+    createdAt: at('2026-10-16T20:30:00+11:00'),
+    coordinate: { latitude: -33.88118, longitude: 151.18781 },
+    accuracyM: 8,
   },
   {
     id: 'seed-medical-lift-old',

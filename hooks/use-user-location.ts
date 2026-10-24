@@ -5,15 +5,15 @@ import { distanceBetween, formatDistance } from '@/constants/map';
 import type { Coordinate } from '@/types';
 
 export type UserLocation = {
-  /** True once the permission prompt has been answered and a fix attempted. */
+  /** True once the permission prompt has been answered and a position requested. */
   ready: boolean;
   granted: boolean;
   coordinate?: Coordinate;
-  /** How far off the fix may be, in metres, when the platform says. */
+  /** How far off the position may be, in metres, when the platform says. */
   accuracy?: number;
 };
 
-/** The last fix, reused so screens showing a distance do not wait a second each. */
+/** The last known position, reused so screens showing a distance need not wait for GPS. */
 let known: UserLocation | null = null;
 
 /** Asks for location once and reports the position. A refusal is a normal outcome. */
@@ -48,7 +48,7 @@ export function useUserLocation(): UserLocation {
         };
         setState(known);
       } catch {
-        // No fix available (simulator, location services off).
+        // No position available (simulator, location services off).
         known = { ready: true, granted: false };
         if (active) setState(known);
       }
@@ -62,7 +62,7 @@ export function useUserLocation(): UserLocation {
   return state;
 }
 
-/** Distance to a point, ready to print, or null while there is no fix. */
+/** Distance to a point, formatted for display, or null while the position is unknown. */
 export function useDistance(): (coordinate: Coordinate) => string | null {
   const { coordinate: here } = useUserLocation();
   return (coordinate) => (here ? formatDistance(distanceBetween(here, coordinate)) : null);

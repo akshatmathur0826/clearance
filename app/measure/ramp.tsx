@@ -94,7 +94,6 @@ export default function RampMeasurement() {
             disabled={!settled}
             onPress={() => {
               const value = `${ratio} (${degrees?.toFixed(1)}°)`;
-              // Stop sampling once the reading is taken.
               setActive(false);
               router.push({
                 pathname: '/review',

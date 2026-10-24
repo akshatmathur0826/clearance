@@ -24,7 +24,7 @@ export type VenueMapProps = {
   /** Where the map opens. Defaults to the selected venue, then the user, else Newtown. */
   initialRegion?: Region;
   showsUserLocation?: boolean;
-  /** The user's position. The map centres on the first fix unless the view is already in use. */
+  /** The user's position. The map centres on it once, unless the view is already in use. */
   userCoordinate?: Coordinate;
   style?: StyleProp<ViewStyle>;
 };
@@ -74,7 +74,7 @@ export function VenueMap({
           : DEFAULT_REGION),
   );
 
-  // The first fix usually arrives after the map has drawn, so pan to it once.
+  // The position usually arrives after the map has drawn, so pan to it once.
   // Not if the user has touched the map or picked a venue by then: that would
   // pull the view away from what they are looking at.
   const centredOnUser = useRef(Boolean(userCoordinate));

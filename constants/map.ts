@@ -13,7 +13,6 @@ export const DEFAULT_REGION = {
 /** How close the map zooms when it follows a selected venue. */
 export const FOCUS_DELTA = 0.004;
 
-/** A region centred on `coordinate`, zoomed to `FOCUS_DELTA`. */
 export function regionAround(coordinate: Coordinate) {
   return { ...coordinate, latitudeDelta: FOCUS_DELTA, longitudeDelta: FOCUS_DELTA };
 }
@@ -38,7 +37,7 @@ export function distanceBetween(from: Coordinate, to: Coordinate): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(half));
 }
 
-/** Rounded to 10 m under a kilometre; a phone fix is only good to about 5 m. */
+/** Rounded to 10 m under a kilometre; phone GPS is only good to about 5 m. */
 export function formatDistance(metres: number): string {
   if (metres < 1000) return `${Math.round(metres / 10) * 10} m`;
   return `${(metres / 1000).toFixed(1)} km`;

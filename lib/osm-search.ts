@@ -1,13 +1,8 @@
 /**
  * Place search over OpenStreetMap, via Photon.
  *
- * Photon is a public geocoder built for type-ahead search. It needs no API
- * key and no billing account, which is why we use it instead of Google
- * Places.
- *
- * It searches OSM's index, so it returns the name, address and category of a
- * place but not its other tags. The `wheelchair=*` and entrance detail OSM
- * holds needs a second lookup through Overpass, which we do not do here.
+ * Photon is a public geocoder built for type-ahead search, with no API key or
+ * billing account. It returns a place's name, address and category.
  *
  * Data is © OpenStreetMap contributors, ODbL licensed.
  */
@@ -68,7 +63,7 @@ export async function searchPlaces(
   const response = await fetch(url, { signal, headers: { 'User-Agent': USER_AGENT } });
 
   if (!response.ok) {
-    throw new Error(`Place search is unavailable right now (${response.status})`);
+    throw new Error(`Place search failed (${response.status})`);
   }
 
   const body: { features?: PhotonFeature[] } = await response.json();

@@ -7,7 +7,7 @@ import { AppButton, Card, Pill } from '@/components/ui';
 import { Space } from '@/constants/theme';
 import { useDistance } from '@/hooks/use-user-location';
 import { useThemeColor } from '@/hooks/use-theme-color';
-import { rampVerdict } from '@/lib/standards';
+import { liftVerdict, rampVerdict } from '@/lib/standards';
 import { type Measurement, useReadingsByVenue } from '@/lib/measurements';
 import { entranceNames, isVerified } from '@/lib/venues';
 import type { Venue } from '@/types';
@@ -27,6 +27,30 @@ function summarise(venue: Venue, readings: Measurement[]) {
     ramp: ramp ?? '—',
     entrances: String(entranceNames(venue, readings).length),
   };
+}
+
+/** The newest lift report, in the same words as the venue screen. Readings come newest first. */
+function LiftLine({ readings }: { readings: Measurement[] }) {
+  const primary = useThemeColor({}, 'primary');
+  const success = useThemeColor({}, 'success');
+  const danger = useThemeColor({}, 'danger');
+  const latest = readings.find((reading) => reading.kind === 'lift' && reading.liftStatus);
+  if (!latest?.liftStatus) return null;
+
+  const verdict = liftVerdict(latest.liftStatus, latest.liftSize);
+  const tone = verdict.ok === null ? primary : verdict.ok ? success : danger;
+  return (
+    <View style={styles.lift}>
+      <Ionicons
+        name={
+          verdict.ok === null ? 'help-circle' : verdict.ok ? 'checkmark-circle' : 'alert-circle'
+        }
+        size={18}
+        color={tone}
+      />
+      <ThemedText style={[styles.liftText, { color: tone }]}>{verdict.summary}</ThemedText>
+    </View>
+  );
 }
 
 /** The card under the map. Empty until a venue is picked. */
@@ -104,6 +128,7 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
               <ThemedText style={styles.metricValue}>{entrances}</ThemedText>
             </View>
           </View>
+          <LiftLine readings={readings} />
           <AppButton
             label="View venue details"
             variant="secondary"
@@ -112,6 +137,7 @@ export function VenuePreview({ venue }: { venue?: Venue }) {
         </>
       ) : (
         <>
+          <LiftLine readings={readings} />
           <ThemedText tone="muted" style={styles.empty}>
             Nobody has measured this entrance yet. Be the first.
           </ThemedText>
@@ -148,4 +174,6 @@ const styles = StyleSheet.create({
   metricRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metricDivider: { width: 1, height: 32 },
   empty: { fontSize: 14 },
+  lift: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  liftText: { fontWeight: '600' },
 });

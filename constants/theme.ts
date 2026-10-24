@@ -6,8 +6,6 @@
  * `dark` — the hook's type requires it.
  */
 
-import { Platform } from 'react-native';
-
 const tintColorLight = '#176B5B';
 const tintColorDark = '#78D8BF';
 
@@ -40,46 +38,15 @@ export const Colors = {
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
-    /** Brand colour: filled buttons, links, active states */
     primary: '#78D8BF',
-    /** Text and icons drawn on top of `primary` */
     onPrimary: '#0B1215',
-    /** Cards and grouped rows, to lift them off `background` */
     surface: '#202825',
-    /** Secondary text: captions, timestamps, helper copy */
     muted: '#9BA1A6',
-    /** UI feedback only — errors, destructive actions */
     danger: '#D8806E',
-    /** UI feedback only — saved, confirmed */
     success: '#7FB08C',
     border: '#2A302B',
   },
 };
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
 
 /** Spacing scale. Use these instead of hard-coded numbers so screens line up. */
 export const Space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;

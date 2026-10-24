@@ -52,13 +52,8 @@ function Readings({
                 {[
                   reading.kind === 'ramp' ? 'Ramp' : 'Doorway',
                   tooSteep ? 'too steep' : null,
-                  reading.kind === 'doorway'
-                    ? fit === 'unknown'
-                      ? 'set chair width in Settings'
-                      : fit === 'fits'
-                        ? 'Fits your chair (width only)'
-                        : 'Too narrow for your chair'
-                    : null,
+                  fit === 'fits' ? 'fits your chair' : null,
+                  fit === 'too-narrow' ? 'too narrow for your chair' : null,
                   reading.pending ? 'on this phone' : shortDate(reading.createdAt),
                 ]
                   .filter(Boolean)
@@ -78,10 +73,45 @@ function Readings({
   );
 }
 
+/** Whether this chair fits through the doorway, judged on width alone. */
+function FitBanner({
+  doorwayWidthCm,
+  chairWidth,
+}: {
+  doorwayWidthCm: number;
+  chairWidth: number | null;
+}) {
+  const primary = useThemeColor({}, 'primary');
+  const danger = useThemeColor({}, 'danger');
+  const fit = doorwayFit(doorwayWidthCm, chairWidth);
+  const tone = fit === 'too-narrow' ? danger : primary;
+  return (
+    <View style={[styles.banner, { backgroundColor: tone + '15' }]}>
+      <Ionicons
+        name={fit === 'too-narrow' ? 'alert-circle' : 'resize-outline'}
+        size={20}
+        color={tone}
+      />
+      <View style={styles.bannerCopy}>
+        <ThemedText style={[styles.bannerTitle, fit === 'too-narrow' ? { color: danger } : null]}>
+          {fit === 'unknown'
+            ? 'Set your chair width in Settings to check the fit'
+            : fit === 'fits'
+              ? 'Fits your chair (width only)'
+              : 'Too narrow for your chair'}
+        </ThemedText>
+        <ThemedText tone="muted" style={styles.small}>
+          {`Doorway ${doorwayWidthCm} cm${chairWidth == null ? '' : ` · Chair ${chairWidth} cm`}`}
+        </ThemedText>
+      </View>
+    </View>
+  );
+}
+
 /**
- * Whether upper floors can be reached. P2 noted that getting through the door
- * does not guarantee it. The newest report is the headline; earlier ones are
- * listed beneath, and a disagreement is said in words.
+ * Whether upper floors can be reached. A study participant pointed out that
+ * getting through the door does not guarantee it. The newest report is the
+ * headline; earlier ones are listed beneath, and a disagreement is said in words.
  */
 function LiftSection({ reports, onRecord }: { reports: Measurement[]; onRecord: () => void }) {
   const primary = useThemeColor({}, 'primary');
@@ -303,30 +333,7 @@ export default function VenueDetails() {
                 );
               })()}
               {entrance.doorwayWidthCm ? (
-                <View
-                  style={[
-                    styles.banner,
-                    {
-                      backgroundColor:
-                        (doorwayFit(entrance.doorwayWidthCm, chairWidth) === 'too-narrow'
-                          ? danger
-                          : primary) + '15',
-                    },
-                  ]}>
-                  <Ionicons name="resize-outline" size={20} color={primary} />
-                  <View style={styles.bannerCopy}>
-                    <ThemedText style={styles.bannerTitle}>
-                      {doorwayFit(entrance.doorwayWidthCm, chairWidth) === 'unknown'
-                        ? 'Set chair width in Settings to check fit'
-                        : doorwayFit(entrance.doorwayWidthCm, chairWidth) === 'fits'
-                          ? 'Fits your chair (width only)'
-                          : 'Too narrow for your chair'}
-                    </ThemedText>
-                    <ThemedText tone="muted" style={styles.small}>
-                      {`Doorway ${entrance.doorwayWidthCm} cm${chairWidth == null ? '' : ` · Chair ${chairWidth} cm`}`}
-                    </ThemedText>
-                  </View>
-                </View>
+                <FitBanner doorwayWidthCm={entrance.doorwayWidthCm} chairWidth={chairWidth} />
               ) : null}
               <View style={styles.measurements}>
                 {entrance.doorwayWidthCm ? (

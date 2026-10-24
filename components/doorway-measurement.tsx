@@ -45,10 +45,11 @@ import {
 /**
  * ARCore on our test phone (Galaxy S25 Ultra) reads about 6.5% short, and Samsung's own
  * Quick Measure app is short by the same amount, so the error comes from ARCore's scale
- * estimate rather than from this screen. ARKit is left uncorrected until it has been tested.
+ * estimate rather than from this screen. On an iPhone, ARKit readings scattered a few
+ * centimetres either side of the tape with no steady bias, so they are left as measured.
  */
 const AR_SCALE_CORRECTION = Platform.OS === 'android' ? 1.065 : 1;
-/** Only the latest samples describe where the reticle is now; older ones lag behind a moving aim. */
+/** Only the latest samples show where the reticle is now; older ones lag behind a moving aim. */
 const SAMPLE_WINDOW_MS = 350;
 const TARGET_GRACE_MS = 900;
 const OUTLIER_RADIUS_METRES = 0.05;
@@ -421,7 +422,7 @@ export default function DoorwayMeasurement() {
         style={StyleSheet.absoluteFill}
       />
 
-      {/* The camera hit test runs through the centre of the AR view, so everything aimed is centred on it. */}
+      {/* The hit test runs through the centre of the AR view, so the aiming UI is centred too. */}
       <View pointerEvents="none" style={styles.centre}>
         {!trackingReady ? (
           <StartGuide />
