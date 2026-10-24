@@ -5,10 +5,11 @@ import { LogBox } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-// Firestore logs every failed connection attempt while offline, which the app
-// already handles. Kept out of the on-screen overlay, where it covers the
-// bottom of the screen; it still prints to the terminal.
-LogBox.ignoreLogs(['@firebase/firestore']);
+// Kept out of the on-screen overlay, where they cover the bottom of the screen;
+// both still print to the terminal. Firestore logs every failed connection
+// attempt while offline, which the app already handles, and Viro warns on every
+// AR screen that its cloud features have no API key, which the app does not use.
+LogBox.ignoreLogs(['@firebase/firestore', '[ViroAR]']);
 
 /** Expo Router's navigation theme, filled in from our own tokens. */
 function navigationTheme(scheme: 'light' | 'dark') {
