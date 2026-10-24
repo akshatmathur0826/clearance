@@ -13,6 +13,10 @@
     },
     "android": {
       "package": "au.edu.sydney.comp5216gp11.clearance",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#0A7EA4",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -46,7 +50,16 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Clearance uses your location to show venues and measured entrances near you."
+          "locationWhenInUsePermission": "Clearance uses your location to show venues and measured entrances near you.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": "Clearance reads the phone's tilt to measure a ramp's gradient."
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Clearance reads the phone's tilt to measure a ramp's gradient."
         }
       ],
       [
