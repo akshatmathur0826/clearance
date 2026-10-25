@@ -14,6 +14,10 @@ const ENDPOINT = 'https://photon.komoot.io/api/';
 /** Photon is donated infrastructure; identify ourselves and keep calls few. */
 const USER_AGENT = 'COMP5216-2026-GP-11/1.0 (university project)';
 
+/** Far enough to cross Sydney; past this a place is not one someone is about to visit. */
+const DEFAULT_RADIUS_KM = 50;
+const KM_PER_DEGREE = 111.32;
+
 type PhotonFeature = {
   geometry?: { coordinates?: [number, number] };
   properties?: {
@@ -44,21 +48,41 @@ function formatAddress(props: NonNullable<PhotonFeature['properties']>) {
   return [street, props.district ?? props.city, props.postcode].filter(Boolean).join(', ');
 }
 
+/** A box `radiusKm` either side of `centre`, in Photon's `minLon,minLat,maxLon,maxLat` order. */
+function boundingBox(centre: Coordinate, radiusKm: number) {
+  const latSpan = radiusKm / KM_PER_DEGREE;
+  // A degree of longitude shrinks towards the poles.
+  const lonSpan = radiusKm / (KM_PER_DEGREE * Math.cos((centre.latitude * Math.PI) / 180));
+  return [
+    centre.longitude - lonSpan,
+    centre.latitude - latSpan,
+    centre.longitude + lonSpan,
+    centre.latitude + latSpan,
+  ].join(',');
+}
+
 /**
- * Searches OpenStreetMap for `query`, preferring results near `near`.
+ * Searches OpenStreetMap for `query` within `radius` km of `near`.
  *
- * Only named places are returned: Photon also matches bare streets and
- * suburbs, which cannot have an entrance measured.
+ * Photon only uses `lat`/`lon` as a nudge: with no close match it returns
+ * name matches from anywhere in the world, so the bounding box is what keeps
+ * results local. Only named places are returned: Photon also matches bare
+ * streets and suburbs, which cannot have an entrance measured.
  */
 export async function searchPlaces(
   query: string,
-  { near, signal }: { near: Coordinate; radius?: number; signal?: AbortSignal },
+  {
+    near,
+    radius = DEFAULT_RADIUS_KM,
+    signal,
+  }: { near: Coordinate; radius?: number; signal?: AbortSignal },
 ): Promise<PlaceResult[]> {
   if (!query.trim()) return [];
 
   const url =
     `${ENDPOINT}?q=${encodeURIComponent(query)}` +
-    `&lat=${near.latitude}&lon=${near.longitude}&limit=10`;
+    `&lat=${near.latitude}&lon=${near.longitude}` +
+    `&bbox=${boundingBox(near, radius)}&limit=10`;
 
   const response = await fetch(url, { signal, headers: { 'User-Agent': USER_AGENT } });
 

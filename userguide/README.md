@@ -1,14 +1,14 @@
-# ♿ Clearance — User Guide
+# ♿ Clearance User Guide
 
 **Know the entrance before you arrive.**
 
-Clearance shows what a building's entrance is _actually_ like — the ramp gradient and the doorway width, measured with a phone — so wheelchair and mobility aid users can decide whether a place is usable **before** they travel. It also records whether there is a lift, because getting through the front door does not always mean reaching the upper floors. Anyone can add a measurement when they are there, and every reading is shared with everyone else on the map.
+Clearance shows what a building's entrance is _actually_ like, using the ramp gradient and the doorway width measured with a phone. Wheelchair and mobility aid users can then decide whether a place is usable **before** they travel. It also records whether there is a lift, because getting through the front door does not always mean reaching the upper floors. Anyone can add a measurement when they are there, and every reading is shared with everyone else on the map.
 
 This guide walks you through the three things Clearance is for:
 
-1. **[Check a venue before you go](#part-1--check-a-venue-before-you-go)** — find a place, and see whether its entrance, ramp and lift will work for you.
-2. **[Measure a ramp and share it](#part-2--measure-a-ramp-and-share-it)** — help the next person by recording what you found.
-3. **[Report a lift](#part-3--report-a-lift)** — say whether the upper floors can be reached, and whether the lift fits a wheelchair.
+1. **[Check a venue before you go](#part-1-check-a-venue-before-you-go):** find a place, and see whether its entrance, ramp and lift will work for you.
+2. **[Measure a ramp and share it](#part-2-measure-a-ramp-and-share-it):** help the next person by recording what you found.
+3. **[Report a lift](#part-3-report-a-lift):** say whether the upper floors can be reached, and whether the lift fits a wheelchair.
 
 It takes about five minutes to read. You do not need any technical knowledge.
 
@@ -27,7 +27,7 @@ It takes about five minutes to read. You do not need any technical knowledge.
 
 ---
 
-## Part 1 — Check a venue before you go
+## Part 1: Check a venue before you go
 
 ### Step 1. Sign in
 
@@ -49,18 +49,18 @@ There are two ways to find a place.
 
 <img src="images/02-explore-map.jpeg" width="260" alt="Explore tab: the map centred on the user's blue location dot, with the search bar above and a card below saying Tap a pin to see what has been measured there" align="right">
 
-**On the map.** The **Explore** tab opens on the map, centred on where you are — the **blue dot** is you. Each venue is shown as a round pin with an icon for its type (a café, a shop, a library…).
+**On the map.** The **Explore** tab opens on the map, centred on where you are. The **blue dot** is you. Each venue is shown as a round pin with an icon for its type (a café, a shop, a library…).
 
 Until you pick a venue, the card under the map says _"Tap a pin to see what has been measured there."_ Tap a pin, and the card shows that venue's headline details:
 
-- **Doorway** — the widest measured doorway, in cm
-- **Ramp** — the ramp gradient, e.g. `1:15`, with a warning if it is too steep
-- **Entrances** — how many entrances have been recorded
-- **Lift** — the newest lift report, e.g. _Lift fits a wheelchair_
+- **Doorway:** the widest measured doorway, in cm
+- **Ramp:** the ramp gradient, e.g. `1:15`, with a warning if it is too steep
+- **Entrances:** how many entrances have been recorded
+- **Lift:** the newest lift report, e.g. _Lift fits a wheelchair_
 
 Tap **View venue details** on the card to see everything.
 
-**No pins near you?** Nobody has measured a venue in your area yet. Pinch to zoom out, or search for the place you want to visit (below) — if it appears under **Not measured yet**, you can add the first measurement yourself.
+**No pins near you?** Nobody has measured a venue in your area yet. Pinch to zoom out, or search for the place you want to visit (below). If it appears under **Not measured yet**, you can add the first measurement yourself.
 
 <br clear="right">
 
@@ -70,7 +70,7 @@ Tap **View venue details** on the card to see everything.
 
 - **Measured venues** come first, **nearest to you first**, with how far away they are and how many entrances are recorded.
 - A green **Verified** tag means at least two people have measured the same entrance. **Needs details** means no entrance there has been confirmed by a second person yet.
-- **Not measured yet** lists other places within **50 km** of you, also nearest first. Nobody has recorded these yet — tapping one lets you add the first measurement (see [Part 2](#part-2--measure-a-ramp-and-share-it)).
+- **Not measured yet** lists other places within **50 km** of you, also nearest first. Nobody has recorded these yet. Tap one to add the first measurement (see [Part 2](#part-2-measure-a-ramp-and-share-it)).
 
 These places come from [OpenStreetMap](https://www.openstreetmap.org), a free map anyone can edit. Most cafés, shops and libraries are there, but not every one: a small business you can see on the map may still be missing from search. If nothing nearby matches, the app says _"No other places found near here."_ See [Troubleshooting](#troubleshooting) for what to do.
 
@@ -84,15 +84,15 @@ This is the screen that answers _"can I get in?"_. Each **entrance** has its own
 
 On each entrance card:
 
-| What you see                                          | What it means                                                             |
-| ----------------------------------------------------- | ------------------------------------------------------------------------- |
-| ✅ **Usable by most wheelchairs**                     | The ramp is 1:14 or gentler — within the Australian standard (AS 1428.1). |
-| ⚠️ **Too steep for most wheelchairs**                 | The ramp is steeper than 1:14. Many people will need help.                |
-| **Fits your chair (width only)**                      | The doorway is wider than your wheelchair.                                |
-| **Too narrow for your chair**                         | The doorway is narrower than your wheelchair.                             |
-| **Set your chair width in Settings to check the fit** | The app does not know your chair yet — see Step 4.                        |
-| **3 confirmed**                                       | How many people have measured this entrance. More is more trustworthy.    |
-| **Community verified** (next to _Entrances_)          | At least one entrance has been confirmed by two or more people.           |
+| What you see                                          | What it means                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| ✅ **Usable by most wheelchairs**                     | The ramp is 1:14 or gentler, within the Australian standard (AS 1428.1). |
+| ⚠️ **Too steep for most wheelchairs**                 | The ramp is steeper than 1:14. Many people will need help.               |
+| **Fits your chair (width only)**                      | The doorway is wider than your wheelchair.                               |
+| **Too narrow for your chair**                         | The doorway is narrower than your wheelchair.                            |
+| **Set your chair width in Settings to check the fit** | The app does not know your chair yet. See Step 4.                        |
+| **3 confirmed**                                       | How many people have measured this entrance. More is more trustworthy.   |
+| **Community verified** (next to _Entrances_)          | At least one entrance has been confirmed by two or more people.          |
 
 Readings from visitors are listed under each card with their date and any notes, such as _"Gate is usually unlocked during opening hours."_
 
@@ -107,7 +107,7 @@ Readings from visitors are listed under each card with their date and any notes,
 Do this once, and every doorway will say whether it fits **your** chair.
 
 1. Open the **Settings** tab.
-2. In **My wheelchair width (cm)**, type the width of your chair at its widest point, including the wheels — for example `70`.
+2. In **My wheelchair width (cm)**, type the width of your chair at its widest point, including the wheels. For example, `70`.
 3. Tap **Save**. The line underneath changes to _"Saved: 70 cm."_
 
 The fit check compares widths only. It does not account for turning space inside the door, so treat it as a guide.
@@ -120,11 +120,11 @@ The fit check compares widths only. It does not account for turning space inside
 
 Getting through the front door does not always mean reaching the upper floors. Scroll to the bottom of the venue details to the **Lift** section:
 
-- ✅ **Lift fits a wheelchair** — upper floors can be reached by lift.
-- ⚠️ **Lift is small** — fits people standing; a wheelchair may not fit.
-- ⚠️ **No lift** — upper floors can only be reached by stairs.
-- ✅ **Single level** — everything is on one floor, so no lift is needed.
-- **Lift available, size not recorded** — there is a lift, but the visitor did not see inside.
+- ✅ **Lift fits a wheelchair:** upper floors can be reached by lift.
+- ⚠️ **Lift is small:** fits people standing; a wheelchair may not fit.
+- ⚠️ **No lift:** upper floors can only be reached by stairs.
+- ✅ **Single level:** everything is on one floor, so no lift is needed.
+- **Lift available, size not recorded:** there is a lift, but the visitor did not see inside.
 
 The newest report is shown at the top, with every report and its notes listed underneath. If earlier visitors said something different, the app says so, so you can read their notes and decide.
 
@@ -142,7 +142,7 @@ Tap the heart again to remove it.
 
 ---
 
-## Part 2 — Measure a ramp and share it
+## Part 2: Measure a ramp and share it
 
 When you are at a venue, it takes under a minute to record its ramp. Your reading helps the next person decide whether the trip is worth making.
 
@@ -152,11 +152,11 @@ When you are at a venue, it takes under a minute to record its ramp. Your readin
 
 <img src="images/06-choose-measurement.png" width="260" alt="Add a measurement screen offering Doorway width, Ramp gradient and Lift" align="right">
 
-1. Open the venue's details (Part 1, Steps 2–3).
+1. Open the venue's details (Part 1, Steps 2 and 3).
 2. Tap **Add entrance or measurement** at the bottom.
 3. Choose **Ramp gradient**.
 
-The other options are **Doorway width** (uses the camera — see [Measuring a doorway](#measuring-a-doorway)) and **Lift** (see [Part 3](#part-3--report-a-lift)).
+The other options are **Doorway width**, which uses the camera (see [Measuring a doorway](#measuring-a-doorway)), and **Lift** (see [Part 3](#part-3-report-a-lift)).
 
 **Venue not on the map yet?** Search for it (Part 1, Step 2), tap it under **Not measured yet**, and carry on from here. Your measurement adds it to the map for everyone.
 
@@ -182,8 +182,8 @@ Not happy with it? Tap **Measure again**.
 <img src="images/08-review.png" width="260" alt="Review measurement screen: ramp 1:16, Main entrance selected, a note and the attached location" align="right">
 
 1. Check the reading at the top. The app tells you straight away whether it is within the 1:14 standard.
-2. **Entrance name** — if the entrance you measured is listed under _"Measuring one of these?"_, **tap its name**. This adds your reading to that entrance's confirmations. Otherwise type a new name, such as _Rear lane_.
-3. **Notes** (optional) — anything that helps, such as _"Ramp is to the left of the door."_
+2. **Entrance name:** if the entrance you measured is listed under _"Measuring one of these?"_, **tap its name**. This adds your reading to that entrance's confirmations. Otherwise type a new name, such as _Rear lane_.
+3. **Notes** (optional): anything that helps, such as _"Ramp is to the left of the door."_
 4. **Location attached** shows that your position was recorded. If it says you are far from the venue, check you picked the right place.
 5. Tap **Save reading**.
 
@@ -197,7 +197,7 @@ If you have no connection, the app says **"It is saved on this phone and will up
 
 ---
 
-## Part 3 — Report a lift
+## Part 3: Report a lift
 
 A ramp gets someone through the front door, but if the café's toilets or the library's study rooms are upstairs, they also need to know about the lift. A lift report takes about ten seconds, and you do not need to measure anything.
 
@@ -206,13 +206,13 @@ A ramp gets someone through the front door, but if the café's toilets or the li
 1. Open the venue's details and scroll to the **Lift** section. If nobody has reported it yet, tap **Report the lift**.
    You can always tap **Add entrance or measurement** and choose **Lift** instead.
 2. Say whether the upper floors can be reached:
-   - **There is a lift** — upper floors can be reached without stairs.
-   - **No lift** — there are upper floors, but only stairs reach them.
-   - **Single level** — everything is on one floor.
+   - **There is a lift:** upper floors can be reached without stairs.
+   - **No lift:** there are upper floors, but only stairs reach them.
+   - **Single level:** everything is on one floor.
 3. If there is a lift, say how big it is:
-   - **Fits a wheelchair** — there is room for a chair to roll in.
-   - **Small** — it fits a few people standing.
-   - **Not sure** — you did not see inside.
+   - **Fits a wheelchair:** there is room for a chair to roll in.
+   - **Small:** it fits a few people standing.
+   - **Not sure:** you did not see inside.
 4. Add a note if it helps, such as _"Key from reception"_ or _"Does not reach the mezzanine"_.
 5. Tap **Save report**.
 
@@ -241,14 +241,14 @@ Doorway measurement needs a phone that supports AR (ARKit or ARCore) and the Cle
 
 ## Troubleshooting
 
-| Problem                                           | What to do                                                                                                                                                                                                                                                                                              |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The map does not show where I am                  | Check that location is allowed for Clearance in your phone's settings, then reopen the app.                                                                                                                                                                                                             |
-| A ramp reading looks wrong by a degree or two     | Calibrate the phone in **Settings** (Part 2, Step 2).                                                                                                                                                                                                                                                   |
-| The ramp screen says the phone has no sensor      | Ramp measurement needs a phone with a motion sensor. It does not work on a computer or simulator.                                                                                                                                                                                                       |
-| My reading says _on this phone_                   | You were offline when you saved it. It uploads by itself; **Settings** shows how many readings are still waiting.                                                                                                                                                                                       |
-| Search says it _could not search other places_    | Searching places that are not on the map yet needs a connection. Check your signal and try again; measured venues are still listed.                                                                                                                                                                     |
-| The place I want is not in the search results     | Search only lists unmeasured places within 50 km of you, so search when you are nearby. If it still does not appear, it is not in OpenStreetMap yet — anyone can add it for free at [openstreetmap.org](https://www.openstreetmap.org), and it appears in Clearance after the search data next updates. |
-| My reading started a new entrance by mistake      | Entrances are matched by name. Next time, tap the existing name under _"Measuring one of these?"_ rather than typing it.                                                                                                                                                                                |
-| **Save reading** is greyed out                    | Enter an entrance name first. If you opened the measurement from **Settings → Measurement guide**, go back and start from a venue instead.                                                                                                                                                              |
-| Doorways say _"Set your chair width in Settings"_ | You have not saved your wheelchair width yet (Part 1, Step 4).                                                                                                                                                                                                                                          |
+| Problem                                           | What to do                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The map does not show where I am                  | Check that location is allowed for Clearance in your phone's settings, then reopen the app.                                                                                                                                                                                                            |
+| A ramp reading looks wrong by a degree or two     | Calibrate the phone in **Settings** (Part 2, Step 2).                                                                                                                                                                                                                                                  |
+| The ramp screen says the phone has no sensor      | Ramp measurement needs a phone with a motion sensor. It does not work on a computer or simulator.                                                                                                                                                                                                      |
+| My reading says _on this phone_                   | You were offline when you saved it. It uploads by itself; **Settings** shows how many readings are still waiting.                                                                                                                                                                                      |
+| Search says it _could not search other places_    | Searching places that are not on the map yet needs a connection. Check your signal and try again; measured venues are still listed.                                                                                                                                                                    |
+| The place I want is not in the search results     | Search only lists unmeasured places within 50 km of you, so search when you are nearby. If it still does not appear, it is not in OpenStreetMap yet. Anyone can add it for free at [openstreetmap.org](https://www.openstreetmap.org), and it appears in Clearance after the search data next updates. |
+| My reading started a new entrance by mistake      | Entrances are matched by name. Next time, tap the existing name under _"Measuring one of these?"_ rather than typing it.                                                                                                                                                                               |
+| **Save reading** is greyed out                    | Enter an entrance name first. If you opened the measurement from **Settings → Measurement guide**, go back and start from a venue instead.                                                                                                                                                             |
+| Doorways say _"Set your chair width in Settings"_ | You have not saved your wheelchair width yet (Part 1, Step 4).                                                                                                                                                                                                                                         |

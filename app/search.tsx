@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -17,7 +17,7 @@ import { Space } from '@/constants/theme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { usePlaceSearch } from '@/hooks/use-place-search';
 import { useDistance, useUserLocation } from '@/hooks/use-user-location';
-import { DEFAULT_REGION } from '@/constants/map';
+import { DEFAULT_REGION, distanceBetween } from '@/constants/map';
 import { useReadingsByVenue } from '@/lib/measurements';
 import {
   entranceLabel,
@@ -27,6 +27,7 @@ import {
   placeVenueId,
   useVenues,
 } from '@/lib/venues';
+import type { Coordinate } from '@/types';
 
 export default function Search() {
   const [query, setQuery] = useState('');
@@ -42,14 +43,22 @@ export default function Search() {
   const { coordinate } = useUserLocation();
   const near = coordinate ?? DEFAULT_REGION;
 
-  const measured = useMemo(
-    () =>
-      venues.filter((venue) =>
-        `${venue.name} ${venue.address} ${venue.category}`
-          .toLowerCase()
-          .includes(query.toLowerCase()),
-      ),
-    [query, venues],
+  // Nearest first. Without a fix there is nothing to measure from, so the
+  // order is left as it came.
+  const byDistance = <T extends { coordinate: Coordinate }>(items: T[]) =>
+    coordinate
+      ? [...items].sort(
+          (a, b) =>
+            distanceBetween(coordinate, a.coordinate) - distanceBetween(coordinate, b.coordinate),
+        )
+      : items;
+
+  const measured = byDistance(
+    venues.filter((venue) =>
+      `${venue.name} ${venue.address} ${venue.category}`
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+    ),
   );
 
   // Other places from OpenStreetMap, minus those already measured.
@@ -60,8 +69,12 @@ export default function Search() {
   const seededNames = new Set(
     venues.filter((venue) => !venue.id.startsWith('osm-')).map((venue) => venue.name.toLowerCase()),
   );
-  const discovered = results.filter(
-    (place) => !venueIds.has(placeVenueId(place)) && !seededNames.has(place.name.toLowerCase()),
+  // Photon ranks by how well the name matches and treats `near` as a nudge, so
+  // a close place can come after one 50 km away; sort here instead.
+  const discovered = byDistance(
+    results.filter(
+      (place) => !venueIds.has(placeVenueId(place)) && !seededNames.has(place.name.toLowerCase()),
+    ),
   );
 
   const searching = query.trim().length > 0;
