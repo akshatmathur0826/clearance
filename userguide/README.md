@@ -1,4 +1,6 @@
-# ♿ Clearance User Guide
+<img src="../assets/images/icon.png" width="96" alt="Clearance app icon: a doorway with an arrow measuring its width" />
+
+# Clearance User Guide
 
 **Know the entrance before you arrive.**
 
@@ -88,7 +90,7 @@ On each entrance card:
 | ----------------------------------------------------- | ------------------------------------------------------------------------ |
 | ✅ **Usable by most wheelchairs**                     | The ramp is 1:14 or gentler, within the Australian standard (AS 1428.1). |
 | ⚠️ **Too steep for most wheelchairs**                 | The ramp is steeper than 1:14. Many people will need help.               |
-| **Fits your chair (width only)**                      | The doorway is wider than your wheelchair.                               |
+| **Fits your chair (width only)**                      | The doorway is at least as wide as your wheelchair.                      |
 | **Too narrow for your chair**                         | The doorway is narrower than your wheelchair.                            |
 | **Set your chair width in Settings to check the fit** | The app does not know your chair yet. See Step 4.                        |
 | **3 confirmed**                                       | How many people have measured this entrance. More is more trustworthy.   |
@@ -235,20 +237,20 @@ The app takes you back to the venue, where your report is now at the top of the 
 
 If the two points give a width no doorway could have, the app says **"Check both points"**. Reset and place both points on the inside edges of the frame.
 
-Doorway measurement needs a phone that supports AR (ARKit or ARCore) and the Clearance development build. In Expo Go the screen says _"AR measurement needs the Clearance development build"_; you can still record **Ramp gradient** and **Lift**.
+Doorway measurement needs a phone that supports AR (ARKit or ARCore).
 
 ---
 
 ## Troubleshooting
 
-| Problem                                           | What to do                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The map does not show where I am                  | Check that location is allowed for Clearance in your phone's settings, then reopen the app.                                                                                                                                                                                                            |
-| A ramp reading looks wrong by a degree or two     | Calibrate the phone in **Settings** (Part 2, Step 2).                                                                                                                                                                                                                                                  |
-| The ramp screen says the phone has no sensor      | Ramp measurement needs a phone with a motion sensor. It does not work on a computer or simulator.                                                                                                                                                                                                      |
-| My reading says _on this phone_                   | You were offline when you saved it. It uploads by itself; **Settings** shows how many readings are still waiting.                                                                                                                                                                                      |
-| Search says it _could not search other places_    | Searching places that are not on the map yet needs a connection. Check your signal and try again; measured venues are still listed.                                                                                                                                                                    |
-| The place I want is not in the search results     | Search only lists unmeasured places within 50 km of you, so search when you are nearby. If it still does not appear, it is not in OpenStreetMap yet. Anyone can add it for free at [openstreetmap.org](https://www.openstreetmap.org), and it appears in Clearance after the search data next updates. |
-| My reading started a new entrance by mistake      | Entrances are matched by name. Next time, tap the existing name under _"Measuring one of these?"_ rather than typing it.                                                                                                                                                                               |
-| **Save reading** is greyed out                    | Enter an entrance name first. If you opened the measurement from **Settings → Measurement guide**, go back and start from a venue instead.                                                                                                                                                             |
-| Doorways say _"Set your chair width in Settings"_ | You have not saved your wheelchair width yet (Part 1, Step 4).                                                                                                                                                                                                                                         |
+| Problem                                                   | What to do                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The map does not show where I am                          | Check that location is allowed for Clearance in your phone's settings, then reopen the app.                                                                                                                                                                                                            |
+| A ramp reading looks wrong by a degree or two             | Calibrate the phone in **Settings** (Part 2, Step 2).                                                                                                                                                                                                                                                  |
+| The ramp screen says _"This device has no accelerometer"_ | Ramp measurement needs a phone with a motion sensor. It does not work on a computer or simulator.                                                                                                                                                                                                      |
+| My reading says _on this phone_                           | You were offline when you saved it. It uploads by itself; **Settings** shows how many readings are still waiting.                                                                                                                                                                                      |
+| Search says it _could not search other places_            | Searching places that are not on the map yet needs a connection. Check your signal and try again; measured venues are still listed.                                                                                                                                                                    |
+| The place I want is not in the search results             | Search only lists unmeasured places within 50 km of you, so search when you are nearby. If it still does not appear, it is not in OpenStreetMap yet. Anyone can add it for free at [openstreetmap.org](https://www.openstreetmap.org), and it appears in Clearance after the search data next updates. |
+| My reading started a new entrance by mistake              | Entrances are matched by name. Next time, tap the existing name under _"Measuring one of these?"_ rather than typing it.                                                                                                                                                                               |
+| **Save reading** is greyed out                            | Enter an entrance name first. If you opened the measurement from **Settings → Measurement guide**, go back and start from a venue instead.                                                                                                                                                             |
+| Doorways say _"Set your chair width in Settings"_         | You have not saved your wheelchair width yet (Part 1, Step 4).                                                                                                                                                                                                                                         |
