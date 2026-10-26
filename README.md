@@ -69,7 +69,7 @@ The app runs as a development build: Expo Go cannot load the AR module used for 
    npm install
    ```
 
-2. Add the Firebase configuration. Copy `.env.example` to `.env` and fill in the six values from the configuration file submitted on Canvas, or from your own project (see [Firebase setup](#firebase-setup)). `.env` is ignored by git; never commit it.
+2. Add the Firebase configuration. Unzip the secrets file submitted on Canvas, rename `secrets.env` back to `.env` and place it in the repository root, next to `package.json`. It holds the six `EXPO_PUBLIC_FIREBASE_*` values that `lib/firebase.ts` reads to connect to Firestore and Authentication. To use your own project instead, copy `.env.example` to `.env` and fill it in (see [Firebase setup](#firebase-setup)). `.env` is ignored by git; never commit it.
 
 3. Build the app onto the phone, connected by USB:
    - **Android:** turn on USB debugging, then run `npx expo run:android --device`.
