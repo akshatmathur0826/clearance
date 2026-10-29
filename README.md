@@ -26,6 +26,13 @@ The account exists in our Firebase project, so it works with the configuration f
 
 The demo data is 13 venues in Sydney's inner west, around Newtown, Camperdown, Glebe, Erskineville and Darlington. The map opens on your location, so from elsewhere, zoom out towards Newtown or search for a suburb such as "Newtown". Good places to start: Station Street Pharmacy (two entrances that differ), The Abercrombie Arms (a narrow side door) and Missenden Road Medical Centre (lift reports that disagree).
 
+### Testing without a phone or outside Sydney
+
+- **Location.** The map opens where the device is. On the Android emulator, set it to Newtown under _Extended controls (⋯) → Location_, or run `adb emu geo fix 151.1790 -33.8970`. Searching "Newtown" also works from anywhere.
+- **Ramp gradient.** On the emulator, tilt the virtual phone under _Extended controls → Virtual sensors_ before pressing **Start measurement**. On a phone, rest it on any slope or a book.
+- **Doorway width.** Needs a phone with ARKit or ARCore; emulators and the iOS Simulator have no AR camera.
+- **Offline readings.** Turn on airplane mode, save a reading, then turn it off; Settings shows how many readings are waiting until they upload.
+
 ## Mobile technologies
 
 | Technology                     | Used for                                                                     |
@@ -59,20 +66,22 @@ The demo data is 13 venues in Sydney's inner west, around Newtown, Camperdown, G
 
 The app runs as a development build: Expo Go cannot load the AR module used for doorway measurement, and the App Store's Expo Go has moved to SDK 58.
 
-**You need:** Node.js 22.18 or newer, and either an Android phone with ARCore plus Android Studio (for the Android SDK), or an iPhone 6s or newer plus a Mac with Xcode.
+**You need:** Node.js 22.18 or newer, and either an Android phone with ARCore plus Android Studio (for the Android SDK), or an iPhone 6s or newer plus a Mac with Xcode. No phone? An Android emulator from Android Studio runs everything except doorway measurement, which needs a real camera (see [Testing without a phone or outside Sydney](#testing-without-a-phone-or-outside-sydney)).
 
 1. Clone into a folder whose path has no spaces (the iOS build fails when it has one), and install:
 
    ```bash
    git clone https://github.sydney.edu.au/COMP5216-2026-S2/COMP5216-2026-GP-11.git
    cd COMP5216-2026-GP-11
+   git checkout v2.2
    npm install
    ```
 
 2. Add the Firebase configuration. Unzip the secrets file submitted on Canvas, rename `secrets.env` back to `.env` and place it in the repository root, next to `package.json`. It holds the six `EXPO_PUBLIC_FIREBASE_*` values that `lib/firebase.ts` reads to connect to Firestore and Authentication, and `GOOGLE_MAPS_API_KEY_ANDROID`, which `app.config.ts` builds into the Android app so Google Maps can load (iOS uses Apple Maps and needs no key). To use your own project instead, copy `.env.example` to `.env` and fill it in (see [Firebase setup](#firebase-setup)). `.env` is ignored by git; never commit it.
 
-3. Build the app onto the phone, connected by USB:
+3. Build the app onto a phone connected by USB, or an emulator:
    - **Android:** turn on USB debugging, then run `npx expo run:android --device`.
+   - **Android emulator:** start a device from Android Studio (_Device Manager_, an image with Google APIs), then run `npx expo run:android`.
    - **iPhone:** sign in under _Xcode → Settings → Accounts_ (a free Apple ID works). Turn on _Developer Mode_ on the phone, then run `npx expo run:ios --device`. On first launch, trust the developer under _Settings → General → VPN & Device Management_.
 
    The first build takes 10–20 minutes and starts the bundler when it finishes. After that, `npx expo start` is enough until a native library changes.
@@ -142,6 +151,23 @@ The Firebase web config is public by design: access is controlled by the Firesto
 | `createdAt`      | number                                        | Milliseconds since epoch                                                    |
 | `createdBy`      | string                                        | Firebase user id, if signed in                                              |
 
+An example ramp reading (`measurements/seed-station-rear`):
+
+```json
+{
+  "venueKey": "station-st-pharmacy",
+  "venueName": "Station Street Pharmacy",
+  "entranceName": "Rear lane",
+  "kind": "ramp",
+  "rampRatio": "1:12",
+  "degrees": 4.8,
+  "notes": "Gate is usually unlocked during opening hours.",
+  "coordinate": { "latitude": -33.89556, "longitude": 151.18162 },
+  "accuracyM": 9,
+  "createdAt": 1791610800000
+}
+```
+
 **`users/{uid}`**: `{ saved: string[] }`, the ids of the venues a user has saved.
 
 ### Rules (`firestore.rules`)
@@ -153,6 +179,8 @@ The Firebase web config is public by design: access is controlled by the Firesto
 | `users/{uid}`  | owner only | owner  | owner                     | owner  |
 
 A reading cannot be edited or deleted once recorded. The identical rewrite is what lets an offline reading be retried.
+
+**Indexes:** none to create. The only query is measurements by `venueKey` (equality on one field), which Firestore indexes automatically.
 
 ### On the phone (AsyncStorage)
 
