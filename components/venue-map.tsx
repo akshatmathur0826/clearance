@@ -11,8 +11,8 @@ import type { Coordinate, Venue } from '@/types';
 /**
  * Google Maps on Android, Apple Maps on iOS.
  *
- * Google's iOS SDK is a native dependency Expo Go does not bundle, so iOS uses
- * the platform's own map. Both work in Expo Go with no key of ours.
+ * Apple Maps needs no key. Google Maps on Android needs a Maps SDK for Android
+ * key, which app.config.ts takes from .env at build time.
  */
 const provider = Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined;
 

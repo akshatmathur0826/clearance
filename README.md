@@ -69,7 +69,7 @@ The app runs as a development build: Expo Go cannot load the AR module used for 
    npm install
    ```
 
-2. Add the Firebase configuration. Unzip the secrets file submitted on Canvas, rename `secrets.env` back to `.env` and place it in the repository root, next to `package.json`. It holds the six `EXPO_PUBLIC_FIREBASE_*` values that `lib/firebase.ts` reads to connect to Firestore and Authentication. To use your own project instead, copy `.env.example` to `.env` and fill it in (see [Firebase setup](#firebase-setup)). `.env` is ignored by git; never commit it.
+2. Add the Firebase configuration. Unzip the secrets file submitted on Canvas, rename `secrets.env` back to `.env` and place it in the repository root, next to `package.json`. It holds the six `EXPO_PUBLIC_FIREBASE_*` values that `lib/firebase.ts` reads to connect to Firestore and Authentication, and `GOOGLE_MAPS_API_KEY_ANDROID`, which `app.config.ts` builds into the Android app so Google Maps can load (iOS uses Apple Maps and needs no key). To use your own project instead, copy `.env.example` to `.env` and fill it in (see [Firebase setup](#firebase-setup)). `.env` is ignored by git; never commit it.
 
 3. Build the app onto the phone, connected by USB:
    - **Android:** turn on USB debugging, then run `npx expo run:android --device`.
@@ -87,7 +87,8 @@ If something goes wrong:
 - **Android: no USB debugging option?** Turn on Developer options first (tap _Build number_ seven times under _About phone_), and allow debugging when the phone asks.
 - **The app shows a red screen or cannot load?** Keep the phone and computer on the same Wi-Fi, and make sure nothing else is using port 8081.
 - **Phone and laptop on a network that blocks devices from reaching each other** (common on university Wi-Fi)? Use `npx expo start --tunnel`.
-- **Changed `.env`?** Restart with `npx expo start --clear`; the values are built into the bundle.
+- **Changed `.env`?** Restart with `npx expo start --clear`; the values are built into the bundle. A new `GOOGLE_MAPS_API_KEY_ANDROID` needs a rebuild with `npx expo run:android`.
+- **Android map is blank?** The build has no `GOOGLE_MAPS_API_KEY_ANDROID`. Add it to `.env` and rebuild.
 - **No `.env` at all?** The app still runs: sign-in is skipped, the map shows the venues in `constants/demo-data.ts`, and readings stay on the phone.
 
 ## Firebase setup
@@ -240,7 +241,7 @@ A reading cannot be edited or deleted once recorded. The identical rewrite is wh
 | `@expo/vector-icons`                        | 15         | Icons (Ionicons)                                               |
 | TypeScript, ESLint, Prettier, Husky         | 6, 9, 3, 9 | Type checking, linting, formatting on commit                   |
 
-**Services:** Firebase (Firestore, Authentication) · OpenStreetMap through [Photon](https://photon.komoot.io) for search, no key needed. Search results are © OpenStreetMap contributors (ODbL).
+**Services:** Firebase (Firestore, Authentication) · Google Maps SDK for Android for the map on Android, with its key in `.env` (iOS uses Apple Maps) · OpenStreetMap through [Photon](https://photon.komoot.io) for search, no key needed. Search results are © OpenStreetMap contributors (ODbL).
 
 ## TODO
 
