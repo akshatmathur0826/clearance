@@ -19,11 +19,7 @@ It takes about five minutes to read. You do not need any technical knowledge.
 ## Before you start
 
 - **The app on your phone.** If you have not installed it yet, follow [Getting started](../README.md#getting-started) in the main README.
-- **An account.** You can use the demo account, or create your own on the sign-in screen:
-
-  | Email                | Password   |
-  | -------------------- | ---------- |
-  | `demo@clearance.app` | `demo1234` |
+- **An account.** Create one on the sign-in screen (**Create an account**).
 
 - **Location turned on.** When the app asks, tap **Allow**. Clearance uses your location to show venues near you and to attach a position to your measurements. It still works without it, but you will not see distances. The camera is only asked for when you measure a doorway.
 
@@ -36,7 +32,7 @@ It takes about five minutes to read. You do not need any technical knowledge.
 <img src="images/01-sign-in.png" width="260" alt="Sign-in screen with the demo email and password entered" align="right">
 
 1. Open **Clearance**.
-2. Enter your email and password, or the demo account above.
+2. Enter your email and password.
 3. Tap **Sign in**.
 
 New here? Tap **Create an account** at the bottom instead. With an account, your saved venues follow you to a new phone and your readings are credited to you.

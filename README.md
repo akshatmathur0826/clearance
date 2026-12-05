@@ -16,15 +16,11 @@ Each entrance has its own record, since doors at the same venue can differ in wi
 
 UN Sustainable Development Goals: 10 (Reduced Inequalities) and 11 (Sustainable Cities and Communities).
 
-## Demo account
+## Demo data
 
-| Email                | Password   |
-| -------------------- | ---------- |
-| `demo@clearance.app` | `demo1234` |
+The app comes with demo data: 13 venues in Sydney's inner west, around Newtown, Camperdown, Glebe, Erskineville and Darlington. The map opens on your location, so from elsewhere, zoom out towards Newtown or search for a suburb such as "Newtown". Good places to start: Station Street Pharmacy (two entrances that differ), The Abercrombie Arms (a narrow side door) and Missenden Road Medical Centre (lift reports that disagree).
 
-The account exists in our Firebase project, so it works with the configuration file submitted on Canvas. You can also create your own account from the sign-in screen (**Create an account**).
-
-The demo data is 13 venues in Sydney's inner west, around Newtown, Camperdown, Glebe, Erskineville and Darlington. The map opens on your location, so from elsewhere, zoom out towards Newtown or search for a suburb such as "Newtown". Good places to start: Station Street Pharmacy (two entrances that differ), The Abercrombie Arms (a narrow side door) and Missenden Road Medical Centre (lift reports that disagree).
+Without a `.env`, the app shows these venues straight away, with no sign-in. With your own Firebase project, `npm run seed` loads them into Firestore (see [Firebase setup](#firebase-setup)).
 
 ### Testing without a phone or outside Sydney
 
@@ -71,13 +67,12 @@ The app runs as a development build: Expo Go cannot load the AR module used for 
 1. Clone into a folder whose path has no spaces (the iOS build fails when it has one), and install:
 
    ```bash
-   git clone https://github.sydney.edu.au/COMP5216-2026-S2/COMP5216-2026-GP-11.git
-   cd COMP5216-2026-GP-11
-   git checkout v2.2
+   git clone https://github.com/akshatmathur0826/clearance.git
+   cd clearance
    npm install
    ```
 
-2. Add the Firebase configuration. Unzip the secrets file submitted on Canvas, rename `secrets.env` back to `.env` and place it in the repository root, next to `package.json`. It holds the six `EXPO_PUBLIC_FIREBASE_*` values that `lib/firebase.ts` reads to connect to Firestore and Authentication, and `GOOGLE_MAPS_API_KEY_ANDROID`, which `app.config.ts` builds into the Android app so Google Maps can load (iOS uses Apple Maps and needs no key). To use your own project instead, copy `.env.example` to `.env` and fill it in (see [Firebase setup](#firebase-setup)). `.env` is ignored by git; never commit it.
+2. Add a Firebase configuration. Copy `.env.example` to `.env` and fill in the six `EXPO_PUBLIC_FIREBASE_*` values from your own Firebase project (see [Firebase setup](#firebase-setup)). For the map on Android, also add a `GOOGLE_MAPS_API_KEY_ANDROID`; iOS uses Apple Maps and needs no key. Without a `.env`, the app still runs on demo data with no sign-in. `.env` is ignored by git; never commit it.
 
 3. Build the app onto a phone connected by USB, or an emulator:
    - **Android:** turn on USB debugging, then run `npx expo run:android --device`.
@@ -86,7 +81,7 @@ The app runs as a development build: Expo Go cannot load the AR module used for 
 
    The first build takes 10–20 minutes and starts the bundler when it finishes. After that, `npx expo start` is enough until a native library changes.
 
-4. Sign in with the [demo account](#demo-account).
+4. With a Firebase configuration, create an account from the sign-in screen (**Create an account**).
 
 If something goes wrong:
 
@@ -102,7 +97,7 @@ If something goes wrong:
 
 ## Firebase setup
 
-To run against your own Firebase project instead of ours:
+To set up your own Firebase project:
 
 1. Create a project in the [Firebase console](https://console.firebase.google.com/) and add a **Web app**. Its config gives the six `EXPO_PUBLIC_FIREBASE_*` values for `.env`.
 2. **Firestore Database** → create a database (we use `australia-southeast1`).
